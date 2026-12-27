@@ -2376,8 +2376,8 @@ onAuthStateChanged(auth, async (user) => {
 
  
 window.googleLogin = async function () {
- alert("Google function started");
- alert("Google button is working");
+  alert("Google function started");
+  alert("Google button is working");
   try {
     await signInWithPopup(auth, googleProvider);
     showStatus("Google লগইন সফল হয়েছে।");
