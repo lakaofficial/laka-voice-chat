@@ -2376,6 +2376,7 @@ onAuthStateChanged(auth, async (user) => {
 
  
 window.googleLogin = async function () {
+ alert("Google function started");
  alert("Google button is working");
   try {
     await signInWithPopup(auth, googleProvider);
