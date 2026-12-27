@@ -1113,9 +1113,9 @@ nav button.active .nav-icon{
  <div id="home-screen">
  <header class="brand-header">
   <div class="brand-logo"><span class="brand-crown">👑</span><span>LAKA<small>VOICE CHAT</small></span></div>
-  <div class="brand-actions"><button class="add-room" onclick="openCreateRoom()" aria-label="Create room">+</button><button class="home-calendar" onclick="showAppTab('Event')" aria-label="Calendar">▦</button></div>
+  <div class="brand-actions"><div class="plus-menu-wrap"><button class="add-room" onclick="togglePlusMenu()" aria-label="Open actions">+</button><div id="plus-action-menu" class="plus-action-menu"><button onclick="openCreateRoom();closePlusMenu()"><span>＋</span><b>Create Room</b></button><button onclick="openRoomOwnerDashboard();closePlusMenu()"><span>♛</span><b>Room Owner</b></button></div></div><button class="home-calendar" onclick="showAppTab('Event')" aria-label="Calendar">▦</button></div>
  </header>
-<header class="top-menu">
+<header class="top-menu home-search-row">
  <button class="tab active" onclick="showHomeTab('popular')">Popular</button>
  <button class="tab" onclick="showHomeTab('following')">Following</button>
  <span class="top-menu-spacer"></span>
@@ -1202,6 +1202,7 @@ background:#171326;padding:15px;border-radius:15px;">
 
  <footer></footer>
 </main>
+<div id="room-owner-dashboard" class="owner-dashboard" aria-hidden="true"><div class="owner-dashboard-card"><div class="owner-dashboard-head"><h2>Room Owner</h2><button onclick="closeRoomOwnerDashboard()" aria-label="Close">×</button></div><p class="owner-dashboard-sub">Manage the rooms you own.</p><div id="owner-dashboard-list"><div class="owner-empty">Loading your rooms…</div></div></div></div>
 
 <section id="me-page">
  <div class="me-name" id="me-display-name">User</div>
@@ -1556,6 +1557,14 @@ function changeLang(){
  }
 }
 
+function togglePlusMenu(){const menu=document.getElementById('plus-action-menu');if(menu)menu.classList.toggle('open');}
+function closePlusMenu(){const menu=document.getElementById('plus-action-menu');if(menu)menu.classList.remove('open');}
+window.addEventListener('click',e=>{const wrap=document.querySelector('.plus-menu-wrap');if(wrap&&!wrap.contains(e.target))closePlusMenu();});
+
+window.closeRoomOwnerDashboard=function(){const p=document.getElementById('room-owner-dashboard');if(p){p.classList.remove('open');p.setAttribute('aria-hidden','true');}};
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='room-owner-dashboard')window.closeRoomOwnerDashboard();});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')window.closeRoomOwnerDashboard();});
+
 function openCreateRoom(){
  const form=document.getElementById('create-room');
  if(!form)return;form.style.display='block';
@@ -1596,6 +1605,46 @@ function openSearch(){
 #laka-group-settings input,#laka-group-settings textarea{box-sizing:border-box;width:100%;margin:7px 0;padding:12px;border:1px solid #76569b;border-radius:10px;background:#171126;color:#fff}
 #laka-group-settings .setting-save{width:100%;padding:12px;border:0;border-radius:10px;background:#8658ef;color:white;font-weight:700;margin-top:8px}
 #laka-group-settings .setting-row{padding:10px;border-bottom:1px solid #ffffff20;font-size:13px;overflow-wrap:anywhere}
+
+/* LAKA Home refresh */
+.plus-menu-wrap{position:relative;display:flex;align-items:center}
+.plus-action-menu{position:absolute;top:62px;right:-54px;z-index:5000;display:none;min-width:178px;padding:8px;border:1px solid #9c55ed;border-radius:15px;background:rgba(18,10,42,.98);box-shadow:0 12px 32px #0009;backdrop-filter:blur(14px)}
+.plus-action-menu.open{display:grid;gap:6px;animation:plusMenuIn .18s ease-out}
+.plus-action-menu button{display:flex;align-items:center;gap:11px;width:100%;padding:11px;border:0;border-radius:10px;background:#2b1650;color:#fff;text-align:left;font-size:13px}
+.plus-action-menu button span{display:grid;place-items:center;width:29px;height:29px;border-radius:9px;background:linear-gradient(135deg,#ad42ff,#6321c5);font-size:20px}
+@keyframes plusMenuIn{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+.top-menu.home-search-row{justify-content:flex-end;padding:0 22px 4px;min-height:28px}
+.laka-promo-banner{min-height:104px;margin:5px 0 10px;padding:9px 12px;border-radius:17px}
+.promo-mic{font-size:49px}
+.promo-copy{gap:3px}
+.promo-copy strong{font-size:16px}
+.promo-copy b{font-size:clamp(16px,4.5vw,21px)}
+.promo-copy span{font-size:11px}
+#dynamic-rooms .room-owner-row{position:static;order:0;background:transparent;backdrop-filter:none;padding:3px 4px 0;margin-top:2px}
+#dynamic-rooms .room-photo-wrap{order:0}
+#dynamic-rooms .room-title-row{order:1;display:block!important;padding:2px 4px 4px!important}
+#dynamic-rooms .room-title{font-size:13px;color:#fff;padding:0}
+.room-id-line{display:flex;align-items:center;gap:5px;margin-top:4px;color:#cdb8ed;font-size:10px;letter-spacing:.3px}
+.room-id-line .id-symbol{color:#d59aff;font-size:12px}
+/* RESTORED HOME ROOM FEED: two columns with natural page scrolling */
+#dynamic-rooms{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start;gap:12px;width:100%;margin:10px 0 24px;overflow:visible}
+#dynamic-rooms .room{width:100%;min-width:0;align-self:start}
+#dynamic-rooms .room.room-feed-reveal{opacity:0;transform:translateY(20px);transition:opacity .55s ease,transform .55s ease}
+#dynamic-rooms .room.room-feed-reveal.room-feed-visible{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){#dynamic-rooms .room.room-feed-reveal{opacity:1;transform:none;transition:none}}
+.owner-dashboard{display:none;position:fixed;inset:0;z-index:25000;align-items:center;justify-content:center;padding:18px;background:rgba(4,2,14,.78);backdrop-filter:blur(8px)}
+.owner-dashboard.open{display:flex}
+.owner-dashboard-card{width:min(100%,440px);max-height:78dvh;overflow:auto;padding:18px;border:1px solid #8d43d7;border-radius:20px;background:linear-gradient(145deg,#21113f,#0d0920);box-shadow:0 18px 60px #0009}
+.owner-dashboard-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.owner-dashboard-head h2{margin:0;font-size:20px;color:#f5eaff}
+.owner-dashboard-head button{border:0;background:transparent;color:#fff;font-size:28px}
+.owner-dashboard-sub{margin:6px 0 14px;color:#c8b7df;font-size:12px}
+.owner-room-item{display:flex;align-items:center;gap:11px;padding:10px;margin:8px 0;border:1px solid #ffffff20;border-radius:13px;background:#ffffff08}
+.owner-room-item img,.owner-room-placeholder{width:48px;height:48px;flex:0 0 48px;border-radius:11px;object-fit:cover;background:#482078;display:grid;place-items:center;font-size:23px}
+.owner-room-info{min-width:0;flex:1}.owner-room-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.owner-room-info small{display:block;margin-top:4px;color:#c7b4df;font-size:10px}
+.owner-room-item button{padding:8px 10px;border:0;border-radius:9px;background:#8535d6;color:white;font-size:11px}
+.owner-empty{padding:18px 8px;text-align:center;color:#c7b4df;font-size:13px}
+@media(max-width:380px){.laka-promo-banner{min-height:96px}.promo-mic{font-size:43px}}
 </style>
 
 <script type="module">
@@ -2134,53 +2183,76 @@ window.acceptFriendRequest = async function (requestId) {
 
  
 
-let lakaRoomsUnsubscribe = null;
-function startLakaRoomsFeed(){
- if(lakaRoomsUnsubscribe) lakaRoomsUnsubscribe();
+let lakaRoomFeedCache = [];
+async function startLakaRoomsFeed(){
+ if(lakaRoomsUnsubscribe)lakaRoomsUnsubscribe();
+ if(!auth.currentUser){lakaFollowedOwnerIds=new Set();lakaFollowLoadUser=null;}
+ else await loadLakaFollowedOwners();
  const roomsQuery=query(collection(db,"rooms"),where("isOpen","==",true));
- lakaRoomsUnsubscribe=onSnapshot(roomsQuery,async (snapshot)=>{
+ lakaRoomsUnsubscribe=onSnapshot(roomsQuery,async(snapshot)=>{
   const holder=document.getElementById("dynamic-rooms");if(!holder)return;
-  holder.textContent="";
-  const roomDocs=snapshot.docs;
-  const seenRoomKeys=new Set();
-  for(const roomDoc of roomDocs){
+  const entries=[];
+  for(const roomDoc of snapshot.docs){
    const data=roomDoc.data()||{};
-   // Only rooms created by the new LAKA Group System are visible.
-   if(!((data.groupSystemVersion === 2) || data.groupSystem === "LAKA_GROUP_V2") || data.isOpen !== true) continue;
-   const card=document.createElement("div");card.className="room";card.style.cursor="pointer";
-   card.setAttribute("role","button");card.tabIndex=0;
+   if(!((data.groupSystemVersion===2)||(data.groupSystem==="LAKA_GROUP_V2"))||data.isOpen!==true)continue;
+   let owner={};
+   if(data.createdBy){try{const os=await getDoc(doc(db,"users",data.createdBy));if(os.exists())owner=os.data()||{};}catch(e){console.warn("Owner profile unavailable",e);}}
+   entries.push({roomDoc,data,owner});
+  }
+  const currentUser=auth.currentUser;
+  let visible=entries;
+  if(lakaCurrentHomeTab==="following"){
+   visible=entries.filter(x=>x.data.createdBy&&lakaFollowedOwnerIds.has(x.data.createdBy));
+  }else{
+   visible=entries.slice().sort((a,b)=>{
+    const ac=Number(a.data.activeMembers??a.data.memberCount??a.data.membersCount??0);
+    const bc=Number(b.data.activeMembers??b.data.memberCount??b.data.membersCount??0);
+    if(bc!==ac)return bc-ac;
+    const at=a.data.createdAt?.seconds||0,bt=b.data.createdAt?.seconds||0;
+    return bt-at;
+   });
+  }
+  holder.textContent="";
+  const roomRevealObserver = ("IntersectionObserver" in window) ? new IntersectionObserver((items,observer)=>{
+   items.forEach(item=>{if(item.isIntersecting){item.target.classList.add("room-feed-visible");observer.unobserve(item.target);}});
+  },{root:null,threshold:0.08,rootMargin:"0px 0px -24px 0px"}) : null;
+  if(!visible.length){
+   const empty=document.createElement("div");empty.className="owner-empty";
+   empty.textContent=lakaCurrentHomeTab==="following"?"Follow a Room Owner to see their rooms here.":"No rooms available yet.";
+   holder.append(empty);return;
+  }
+  for(const entry of visible){
+   const {roomDoc,data,owner}=entry;
+   const card=document.createElement("div");card.className="room room-feed-reveal";card.style.cursor="pointer";card.setAttribute("role","button");card.tabIndex=0;
    const photoWrap=document.createElement("div");photoWrap.className="room-photo-wrap";
    const groupPhotoURL=data.photoURL||data.groupPhotoURL||data.photoUrl||data.imageURL||"";
    if(groupPhotoURL){
     const photo=document.createElement("img");photo.className="room-photo";photo.src=groupPhotoURL;photo.alt=(data.name||"Voice Room")+" picture";photo.loading="lazy";photo.style.cssText="display:block;width:100%;height:100%;object-fit:cover";
-    photo.onerror=()=>{photo.remove();const fallback=document.createElement("div");fallback.className="room-photo-placeholder";fallback.textContent="🎙️";photoWrap.prepend(fallback);};
-    photoWrap.append(photo);
-   }else{
-    const icon=document.createElement("div");icon.className="room-photo-placeholder";icon.textContent="🎙️";photoWrap.append(icon);
-   }
+    photo.onerror=()=>{photo.remove();const fallback=document.createElement("div");fallback.className="room-photo-placeholder";fallback.textContent="🎙️";photoWrap.prepend(fallback);};photoWrap.append(photo);
+   }else{const icon=document.createElement("div");icon.className="room-photo-placeholder";icon.textContent="🎙️";photoWrap.append(icon);}
    const ownerRow=document.createElement("div");ownerRow.className="room-owner-row";
    const ownerAvatar=document.createElement("div");ownerAvatar.className="room-owner-avatar";ownerAvatar.textContent="👤";
-   const ownerName=document.createElement("span");ownerName.className="room-owner-name";ownerName.textContent="Room Owner";
-   ownerRow.append(ownerAvatar,ownerName);photoWrap.append(ownerRow);
-   const titleRow=document.createElement("div");titleRow.style.cssText="display:flex;align-items:center;gap:6px;padding:5px 4px 0;min-width:0";
-   const title=document.createElement("strong");title.className="room-title";title.textContent=data.name||"Voice Room";title.style.cssText="flex:1;min-width:0;cursor:pointer";
-   title.title="View Group Members";
-   title.addEventListener("click",e=>{e.stopPropagation();window.join(data.name||"Voice Room",roomDoc.id).then(()=>setTimeout(()=>window.openCurrentGroupActions(),500));});
-   titleRow.append(title);card.append(photoWrap,titleRow);
-   if(data.createdBy){
-    try{const ownerSnap=await getDoc(doc(db,"users",data.createdBy));if(ownerSnap.exists()){
-      const owner=ownerSnap.data()||{};ownerName.textContent=owner.name||"Room Owner";
-      const avatarUrl=owner.photoURL||owner.profilePicture||owner.photoUrl||"";
-      if(avatarUrl){ownerAvatar.textContent="";const avatar=document.createElement("img");avatar.src=avatarUrl;avatar.alt="Owner";ownerAvatar.append(avatar);}
-    }}catch(err){console.warn("Owner profile unavailable",err);}
+   const avatarUrl=owner.photoURL||owner.profilePicture||owner.photoUrl||"";
+   if(avatarUrl){const avatar=document.createElement("img");avatar.src=avatarUrl;avatar.alt="Owner";ownerAvatar.textContent="";ownerAvatar.append(avatar);}
+   const ownerName=document.createElement("span");ownerName.className="room-owner-name";ownerName.textContent=owner.name||"Room Owner";
+   ownerRow.append(ownerAvatar,ownerName);
+   if(currentUser&&data.createdBy&&data.createdBy!==currentUser.uid){
+    const follow=document.createElement("button");follow.type="button";follow.className="room-follow-button"+(lakaFollowedOwnerIds.has(data.createdBy)?" following":"");follow.textContent=lakaFollowedOwnerIds.has(data.createdBy)?"Following":"Follow";
+    follow.addEventListener("click",e=>{e.stopPropagation();window.toggleLakaFollow(data.createdBy,follow);});ownerRow.append(follow);
    }
+   const titleRow=document.createElement("div");titleRow.className="room-title-row";titleRow.style.cssText="display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:5px 4px 0;min-width:0";
+   const title=document.createElement("strong");title.className="room-title";title.textContent=data.name||"Voice Room";title.style.cssText="width:100%;min-width:0;cursor:pointer";
+   const idLine=document.createElement("div");idLine.className="room-id-line";const idSymbol=document.createElement("span");idSymbol.className="id-symbol";idSymbol.textContent="▣";const idText=document.createElement("span");idText.textContent="Group ID: "+(data.groupCode||"Pending");idLine.append(idSymbol,idText);
+   title.title="Open Group";
    const enter=()=>window.join(data.name||"Voice Room",roomDoc.id);
+   title.addEventListener("click",e=>{e.stopPropagation();enter();});
+   titleRow.append(title,idLine);card.append(photoWrap,ownerRow,titleRow);
    card.addEventListener("click",enter);card.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();enter();}});
    holder.append(card);
+   if(roomRevealObserver)roomRevealObserver.observe(card);else card.classList.add("room-feed-visible");
   }
- },(error)=>console.error("Room feed error:",error));
+ },error=>console.error("Room feed error:",error));
 }
-
 
 // Group dashboard opens when the Group Name is tapped.
 window.openCurrentGroupActions = async function(){
@@ -2209,7 +2281,7 @@ window.openCurrentGroupActions = async function(){
      </section>
      <section style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:22px;padding:18px 20px;margin-bottom:14px;background:linear-gradient(110deg,#515c55,#38303c);color:#ffe7a1"><div><b>Family</b><div id="laka-gd-family-level" style="font-size:27px;font-weight:900">Level —</div></div><div id="laka-gd-family-badge" style="font-size:22px;font-weight:900;color:white">—</div></section>
      <section style="background:#fff;border-radius:22px;padding:0 16px 16px;margin-bottom:14px"><div style="padding:16px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center"><b>Owner Rewards ⓘ</b><span>›</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding-top:16px;gap:4px"><div><strong id="laka-gd-coins" style="font-size:25px">—</strong><div>Coins</div></div><div style="border-left:1px solid #eee;border-right:1px solid #eee"><strong id="laka-gd-policy" style="font-size:25px">—</strong><div>Policy</div></div><div><strong id="laka-gd-rewards" style="font-size:25px">—</strong><div>Owner Rewards</div></div></div></section>
-     <section style="background:#fff;border-radius:22px;padding:16px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><b style="font-size:20px">Member ⓘ</b><strong id="laka-gd-member-count" style="font-size:20px;color:#777">0/600</strong></div><div style="display:flex;align-items:center;gap:9px;background:#f3f3f6;border-radius:24px;padding:10px 14px"><span style="font-size:22px;color:#888">⌕</span><input id="laka-gd-search" placeholder="Search by UID" style="border:0;outline:0;background:transparent;width:100%;font-size:16px;color:#171323"></div><div id="laka-gd-search-result" style="margin-top:10px"></div><button id="laka-gd-members" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#eee9f6;color:#372052;font-weight:800">View Group Members</button>
+     <section style="background:#fff;border-radius:22px;padding:16px"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px"><strong id="laka-gd-member-count" style="font-size:20px;color:#777">0/600</strong></div><div style="display:flex;align-items:center;gap:9px;background:#f3f3f6;border-radius:24px;padding:10px 14px"><span style="font-size:22px;color:#888">⌕</span><input id="laka-gd-search" placeholder="Search by UID" style="border:0;outline:0;background:transparent;width:100%;font-size:16px;color:#171323"></div><div id="laka-gd-search-result" style="margin-top:10px"></div><button id="laka-gd-members" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#eee9f6;color:#372052;font-weight:800">View Group Members</button>
      </section>
     </div></section>`;
    document.body.appendChild(modal);
@@ -2542,7 +2614,10 @@ window.openGroupMemberProfile = async function(authUid) {
         .gp-svip{background:linear-gradient(135deg,#078e61,#00bd78)}.gp-level-user{background:linear-gradient(135deg,#bd50c4,#e13bb4)}.gp-cp{background:linear-gradient(135deg,#e83e9a,#f66cae)}
         .gp-row{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:15px 12px;background:#fff;border-bottom:1px solid #e8e4ef;font-size:15px}.gp-row:first-of-type{border-radius:18px 18px 0 0}.gp-row:last-of-type{border-radius:0 0 18px 18px}
         .gp-medal{width:100%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eee7f6;font-size:20px}
-      </style>`);
+      
+.room-follow-button{border:1px solid #8f70d9;background:#251744;color:#fff;border-radius:16px;padding:4px 9px;font-size:11px;cursor:pointer;flex:0 0 auto}
+.room-follow-button.following{background:#4d367d;border-color:#b99cff}
+</style>`);
       document.body.appendChild(modal);
       modal.addEventListener("click", e => { if (e.target === modal) modal.style.display = "none"; });
       modal.querySelector("#group-profile-close").onclick = () => { modal.style.display = "none"; };
@@ -2803,7 +2878,9 @@ async function handleSeatTap(number) {
 window.showSeatControl = function(number) {
   const user = auth.currentUser;
   if (!user) return;
-  const isOwnerOrAdmin = currentRoomRole === "owner" || currentRoomRole === "admin";
+  // Only the Group Owner can lock or unlock seats. Every signed-in member
+  // can claim an available, unlocked seat 2–12 in any current LAKA group.
+  const isOwnerOrAdmin = currentRoomRole === "owner";
   let modal = document.getElementById("seat-control-modal");
   if (!modal) {
     modal = document.createElement("div");
@@ -2888,7 +2965,12 @@ async function updateSeat(number, action) {
       if (!targetSnap || !targetSnap.exists()) throw new Error("Seat পাওয়া যায়নি।");
       const targetSeat = targetSnap.data();
       if (action === "claim") {
-        if (targetSeat.locked || targetSeat.occupiedBy) throw new Error("সিটটি এখন খালি নেই।");
+        // A member may sit in any empty, unlocked seat 2–12 in any V2 group.
+        // Treat both null and an empty legacy value as unoccupied.
+        const targetOccupant = targetSeat.occupiedBy || null;
+        if (targetSeat.locked === true || (targetOccupant && targetOccupant !== user.uid)) {
+          throw new Error("This seat is occupied or locked. Please choose another available seat.");
+        }
         if (number === 1 && room.createdBy !== user.uid) throw new Error("Only this Group Owner can occupy the Host Seat.");
         const previousIndex = seatSnaps.findIndex((snap,idx) => snap.exists() && snap.data().occupiedBy === user.uid && idx !== targetIndex);
         if (previousIndex >= 0) {
@@ -2899,7 +2981,7 @@ async function updateSeat(number, action) {
         if (targetSeat.occupiedBy !== user.uid) throw new Error("শুধু নিজের সিট ছাড়তে পারবেন।");
         transaction.update(seatRefs[targetIndex], {occupiedBy:null,occupantName:"",occupantPhotoURL:"",updatedAt:serverTimestamp()});
       } else if (action === "lock" || action === "unlock") {
-        if (!isOwnerOrAdmin || number === 1) throw new Error("Only the Group Owner or an Admin can lock or unlock seats 2–12.");
+        if (room.createdBy !== user.uid || number === 1) throw new Error("Only the Group Owner can lock or unlock seats 2–12.");
         if (targetSeat.occupiedBy) throw new Error("সিট খালি না হলে Lock/Unlock করা যাবে না।");
         transaction.update(seatRefs[targetIndex], {locked:action === "lock",updatedAt:serverTimestamp()});
       }
@@ -2950,22 +3032,43 @@ window.join = async function (roomName, roomId) {
     }
     roomName = roomName || roomData.name || "Voice Room";
 
-    // Close any previous connection only after the requested group passes validation.
-    if (liveRoom) {
+    // Obtain the destination token first. If the server rejects the new room,
+    // the user's current room and seat remain untouched.
+    if (liveRoom && window.currentRoomId === roomId) {
+      showRoomScreen();
+      return;
+    }
+    const idToken = await user.getIdToken();
+    const response = await fetch(TOKEN_SERVER + "/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
+      body: JSON.stringify({ roomName, roomId, pin: roomPin })
+    });
+    let data = {};
+    try { data = await response.json(); } catch (_) { throw new Error("The voice server returned an invalid response."); }
+    if (!response.ok) throw new Error(data.error || "Could not get a voice-room token.");
+    const serverUrl = data.serverUrl || data.url || data.livekitUrl;
+    if (!serverUrl || !data.token) throw new Error("Voice server response is missing the LiveKit URL or token.");
+
+    // Switching groups: announce leaving and release the old group's seat
+    // while currentRoomId still points to the old room. This prevents stale seats.
+    if (liveRoom && window.currentRoomId) {
+      await publishRoomLeaveEvent();
+      if (mySeatNumber !== null) {
+        await updateSeat(mySeatNumber, "release");
+      }
+      try { await liveRoom.localParticipant.setMicrophoneEnabled(false); } catch (_) {}
       await liveRoom.disconnect();
       liveRoom = null;
     }
-    if (seatUnsubscribe) {
-      seatUnsubscribe();
-      seatUnsubscribe = null;
-    }
-    if (roomMessagesUnsubscribe) {
-      roomMessagesUnsubscribe();
-      roomMessagesUnsubscribe = null;
-    }
+    if (seatUnsubscribe) { seatUnsubscribe(); seatUnsubscribe = null; }
+    if (roomMessagesUnsubscribe) { roomMessagesUnsubscribe(); roomMessagesUnsubscribe = null; }
+    if (roomEmojiUnsubscribe) { roomEmojiUnsubscribe(); roomEmojiUnsubscribe = null; }
+    if (roomJoinUnsubscribe) { roomJoinUnsubscribe(); roomJoinUnsubscribe = null; }
 
     seatData = {};
     mySeatNumber = null;
+    micEnabled = false;
     currentRoomRole = "member";
     currentRoomMeta = roomData;
     currentRoomName = roomName;
@@ -2980,18 +3083,6 @@ window.join = async function (roomName, roomId) {
     if (emojiPanel) emojiPanel.style.display = "none";
     closeRoomMenu();
     showStatus("Connecting to group...");
-
-    const idToken = await user.getIdToken();
-    const response = await fetch(TOKEN_SERVER + "/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
-      body: JSON.stringify({ roomName, roomId, pin: roomPin })
-    });
-    let data = {};
-    try { data = await response.json(); } catch (_) { throw new Error("The voice server returned an invalid response."); }
-    if (!response.ok) throw new Error(data.error || "Could not get a voice-room token.");
-    const serverUrl = data.serverUrl || data.url || data.livekitUrl;
-    if (!serverUrl || !data.token) throw new Error("Voice server response is missing the LiveKit URL or token.");
 
     joiningRoom = new Room();
     liveRoom = joiningRoom;
@@ -3030,8 +3121,18 @@ window.join = async function (roomName, roomId) {
     if (voiceStatus) voiceStatus.textContent = "";
     showStatus("Successfully joined the group.");
   } catch (error) {
+    // If the destination token or old-seat release fails before switching,
+    // preserve the still-connected previous room instead of orphaning its UI.
+    if (liveRoom && !joiningRoom) {
+      showRoomScreen();
+      showStatus("Could not switch groups: " + (error?.message || error));
+      console.error("Group switch stopped before disconnect:", error);
+      return;
+    }
     if (seatUnsubscribe) { seatUnsubscribe(); seatUnsubscribe = null; }
     if (roomMessagesUnsubscribe) { roomMessagesUnsubscribe(); roomMessagesUnsubscribe = null; }
+    if (roomEmojiUnsubscribe) { roomEmojiUnsubscribe(); roomEmojiUnsubscribe = null; }
+    if (roomJoinUnsubscribe) { roomJoinUnsubscribe(); roomJoinUnsubscribe = null; }
     if (joiningRoom) {
       try { await joiningRoom.disconnect(); } catch (_) {}
     }
@@ -3219,13 +3320,17 @@ function startRoomMessages(){
 window.sendRoomMessage=async function(){
   const input=document.getElementById("room-chat-input"),user=auth.currentUser,roomId=window.currentRoomId;
   const message=(input?.value||"").trim();if(!message)return;
-  if(!user||!roomId){showStatus("Join a group before sending messages.");return;}
+  if(!user||!roomId||!liveRoom){showStatus("Join a group before sending messages.");return;}
+  const sendButton = document.querySelector("#room-chat-panel button[onclick*=\"sendRoomMessage\"]");
+  if (sendButton?.disabled) return;
+  if (sendButton) sendButton.disabled = true;
   try{
     const profile=await getDoc(doc(db,"users",user.uid));const u=profile.exists()?profile.data():{};
     await addDoc(collection(db,"rooms",roomId,"messages"),{text:message,senderUid:user.uid,senderName:u.name||"Member",senderPhotoURL:u.photoURL||u.profilePicture||"",createdAt:serverTimestamp()});
     input.value="";
     window.toggleRoomChat(false);
   }catch(err){console.error(err);showStatus("Message could not be sent: "+err.message);}
+  finally { if (sendButton) sendButton.disabled = false; }
 };
 
 window.toggleMic = async function () {
@@ -3380,95 +3485,65 @@ window.unblockGroupMember=async function(uid){try{const ctx=await groupOwnerCont
 
 window.createVoiceRoom = async function() {
   try {
-    const user = auth.currentUser;
-
-    if (!user) {
-      alert("Please login first.");
-      return;
-    }
-
-    const name = document.getElementById("new-room-name").value.trim();
-    const description = document.getElementById("new-room-description").value.trim();
-
-    if (!name) {
-      alert("Please enter a Room Name.");
-      return;
-    }
-
-    // Room picture ছোট JPEG করে Firestore-এ রাখা
-    let roomPhotoURL = "";
-    const photoFile = document.getElementById("new-room-photo")?.files?.[0];
-    if(photoFile){
-      if(!photoFile.type.startsWith("image/")) throw new Error("Please choose an image file.");
-      if(photoFile.size > 5*1024*1024) throw new Error("Room picture must be under 5 MB.");
-      roomPhotoURL = await new Promise((resolve,reject)=>{
-        const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read room picture."));
-        reader.onload=()=>{const image=new Image();image.onerror=()=>reject(new Error("Could not open room picture."));image.onload=()=>{
-          const max=420,scale=Math.min(1,max/Math.max(image.width,image.height));const canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);
-          canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.55));
-        };image.src=reader.result;};reader.readAsDataURL(photoFile);
-      });
-    }
-
-    // নতুন Room-এর ID তৈরি
-    const roomRef = doc(collection(db, "rooms"));
-
-    // Room এবং ১২টি Seat একসঙ্গে তৈরি
-    const batch = writeBatch(db);
-
-    batch.set(roomRef, {
-      name: name,
-      description: description,
-      createdBy: user.uid,
-      adminUids: [],
-      seatCount: 12,
-      photoURL: roomPhotoURL,
-      groupSystemVersion: 2,
-      groupSystem: "LAKA_GROUP_V2",
-      groupHistoryEnabled: true,
-      blockedUids: [],
-isOpen: true,
-isPrivate: false,
-createdAt: serverTimestamp()
+    const user=auth.currentUser;if(!user){alert("Please login first.");return;}
+    const name=document.getElementById("new-room-name").value.trim();
+    const description=document.getElementById("new-room-description").value.trim();
+    if(!name){alert("Please enter a Room Name.");return;}
+    const ownerProfileSnap=await getDoc(doc(db,"users",user.uid));
+    const ownerProfile=ownerProfileSnap.exists()?ownerProfileSnap.data():{};
+    const isSuperAdmin=user.uid===SUPER_ADMIN_UID;
+    if(!isSuperAdmin&&ownerProfile.roomCreatedEver===true){throw new Error("One account can create only one room. Your room creation limit has already been used.");}
+    let roomPhotoURL="";const photoFile=document.getElementById("new-room-photo")?.files?.[0];
+    if(photoFile){if(!photoFile.type.startsWith("image/"))throw new Error("Please choose an image file.");if(photoFile.size>5*1024*1024)throw new Error("Room picture must be under 5 MB.");roomPhotoURL=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("Could not read room picture."));reader.onload=()=>{const image=new Image();image.onerror=()=>reject(new Error("Could not open room picture."));image.onload=()=>{const scale=Math.min(1,420/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.55));};image.src=reader.result;};reader.readAsDataURL(photoFile);});}
+    const roomRef=doc(collection(db,"rooms"));
+    const ownerName=ownerProfile.name||"LAKA Owner",ownerPhoto=ownerProfile.photoURL||"";
+    let groupCode="";
+    await runTransaction(db,async tx=>{
+      const userRef=doc(db,"users",user.uid);const freshUser=await tx.get(userRef);
+      const ownerLockRef=doc(db,"roomOwnerLocks",user.uid);
+      const ownerLockSnap=isSuperAdmin?null:await tx.get(ownerLockRef);
+      const freshProfile=freshUser.exists()?freshUser.data():{};
+      if(!isSuperAdmin&&(freshProfile.roomCreatedEver===true||(ownerLockSnap&&ownerLockSnap.exists())))throw new Error("One account can create only one room. Your room creation limit has already been used.");
+      let codeRef=null,codeSnap=null;
+      for(let attempt=0;attempt<60;attempt++){
+        const candidate=String(Math.floor(10000000+Math.random()*90000000));
+        const candidateRef=doc(db,"roomCodes",candidate);const candidateSnap=await tx.get(candidateRef);
+        if(!candidateSnap.exists()){groupCode=candidate;codeRef=candidateRef;codeSnap=candidateSnap;break;}
+      }
+      if(!codeRef)throw new Error("Could not allocate a unique Group ID. Please try again.");
+      tx.set(roomRef,{name,description,createdBy:user.uid,adminUids:[],seatCount:12,photoURL:roomPhotoURL,groupCode,groupSystemVersion:2,groupSystem:"LAKA_GROUP_V2",groupHistoryEnabled:true,blockedUids:[],isOpen:true,isPrivate:false,createdAt:serverTimestamp()});
+      tx.set(codeRef,{roomDocId:roomRef.id,createdBy:user.uid,createdAt:serverTimestamp(),permanent:true});
+      if(!isSuperAdmin){
+        tx.set(userRef,{roomCreatedEver:true,firstCreatedRoomId:roomRef.id,firstCreatedGroupCode:groupCode,roomCreatedAt:serverTimestamp()},{merge:true});
+        tx.set(ownerLockRef,{ownerUid:user.uid,roomId:roomRef.id,groupCode,createdAt:serverTimestamp(),permanent:true});
+      }
+      for(let seatNumber=1;seatNumber<=12;seatNumber++){
+        const seatRef=doc(db,"rooms",roomRef.id,"seats",String(seatNumber));
+        tx.set(seatRef,{seatNumber,occupiedBy:seatNumber===1?user.uid:null,occupantName:seatNumber===1?ownerName:"",occupantPhotoURL:seatNumber===1?ownerPhoto:"",locked:false,updatedAt:serverTimestamp()});
+      }
     });
-
-    const ownerProfileSnap = await getDoc(doc(db,"users",user.uid));
-    const ownerProfile = ownerProfileSnap.exists() ? ownerProfileSnap.data() : {};
-    const ownerName = ownerProfile.name || "LAKA Owner";
-    const ownerPhoto = ownerProfile.photoURL || "";
-
-    // মোট ১২টি Seat তৈরি
-    for (let seatNumber = 1; seatNumber <= 12; seatNumber++) {
-      const seatRef = doc(
-        db,
-        "rooms",
-        roomRef.id,
-        "seats",
-        String(seatNumber)
-      );
-
-      batch.set(seatRef, {
-        seatNumber: seatNumber,
-        occupiedBy: seatNumber === 1 ? user.uid : null,
-        occupantName: seatNumber === 1 ? ownerName : "",
-        occupantPhotoURL: seatNumber === 1 ? ownerPhoto : "",
-        locked: false,
-        updatedAt: serverTimestamp()
-      });
-    }
-
-    await batch.commit();
-
-    alert("Voice Room created successfully!");
-
-    document.getElementById("new-room-name").value = "";
-    document.getElementById("new-room-description").value = "";
-
-  } catch (error) {
-    console.error(error);
-    alert("Room creation failed: " + error.message);
-  }
+    alert("Voice Room created successfully! Group ID: "+groupCode);
+    document.getElementById("new-room-name").value="";document.getElementById("new-room-description").value="";
+    const form=document.getElementById("create-room");if(form)form.style.display="none";
+    if(typeof startLakaRoomsFeed==="function")startLakaRoomsFeed();
+  }catch(error){console.error(error);alert("Room creation failed: "+error.message);}
 };
+
+window.openRoomOwnerDashboard=async function(){
+ const user=auth.currentUser;if(!user){alert('Please login first.');return;}
+ const panel=document.getElementById('room-owner-dashboard'),list=document.getElementById('owner-dashboard-list');
+ panel.classList.add('open');panel.setAttribute('aria-hidden','false');list.innerHTML='<div class="owner-empty">Loading your rooms…</div>';
+ try{const q=query(collection(db,'rooms'),where('createdBy','==',user.uid));const snap=await getDocs(q);list.textContent='';
+  const ownRooms=snap.docs.filter(d=>{const x=d.data()||{};return x.groupSystemVersion===2||x.groupSystem==='LAKA_GROUP_V2';});
+  if(!ownRooms.length){list.innerHTML='<div class="owner-empty">You have not created a room yet.</div>';return;}
+  ownRooms.forEach(d=>{const x=d.data()||{},item=document.createElement('div');item.className='owner-room-item';
+   if(x.photoURL){const img=document.createElement('img');img.src=x.photoURL;img.alt='Room';item.append(img);}else{const ph=document.createElement('div');ph.className='owner-room-placeholder';ph.textContent='🎙️';item.append(ph);}
+   const info=document.createElement('div');info.className='owner-room-info';const name=document.createElement('b');name.textContent=x.name||'Voice Room';const id=document.createElement('small');id.textContent='Group ID: '+(x.groupCode||'Not assigned');const state=document.createElement('small');state.textContent=x.isOpen===true?'Open':'Closed';info.append(name,id,state);
+   const enter=document.createElement('button');enter.textContent=x.isOpen===true?'Open':'Closed';enter.disabled=x.isOpen!==true;enter.style.opacity=enter.disabled?".5":"1";enter.onclick=()=>{if(x.isOpen!==true)return;closeRoomOwnerDashboard();window.join(x.name||'Voice Room',d.id);};item.append(info,enter);list.append(item);
+  });
+ }catch(e){list.innerHTML='<div class="owner-empty">Could not load rooms: '+String(e.message||e)+'</div>';}
+};
+
 window.closeGroupSettings=function(){const panel=document.getElementById("laka-group-settings");if(panel)panel.style.display="none";const home=document.getElementById("group-settings-home"),detail=document.getElementById("group-settings-detail");if(home)home.style.display="block";if(detail)detail.style.display="none";};
 // শুধু Room Owner-এর Settings খুলবে
 window.toggleOwnerRoomSettings = async function () {
