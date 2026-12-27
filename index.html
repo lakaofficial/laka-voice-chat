@@ -790,10 +790,15 @@ nav button.active .nav-icon{
   </div>
 
  <div id="recaptcha-container"></div>
+  <div id="auth-status" role="status" aria-live="polite"></div>
 
   <div class="login-buttons">
 
-    <button type="button" class="login-google" onclick="googleLogin()">Continue with Google</button>
+    <button
+      class="login-google"
+      onclick="googleLogin()">
+      🌐 Continue with Google
+    </button>
 
     <button
       class="login-phone"
@@ -1623,20 +1628,7 @@ import {
   writeBatch
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
  
-let Room = null;
-let RoomEvent = null;
-
-async function loadLiveKit() {
-  if (Room && RoomEvent) return;
-
-  const liveKit = await import(
-    "https://esm.sh/livekit-client@2.15.6"
-  );
-
-  Room = liveKit.Room;
-  RoomEvent = liveKit.RoomEvent;
-}
- 
+import { Room, RoomEvent } from "https://esm.sh/livekit-client@2.15.6";
 
 const TOKEN_SERVER = "https://laka-voice.mdmaniksarkar999.workers.dev";
 
@@ -1657,6 +1649,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
  const SUPER_ADMIN_UID = "nXYNWpaJCweZdCrOjEsVMmHlxpm2";
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
 
 let confirmationResult = null;
 let recaptchaVerifier = null;
@@ -2376,13 +2369,27 @@ onAuthStateChanged(auth, async (user) => {
 
  
 window.googleLogin = async function () {
-  alert("Google function started");
-  alert("Google button is working");
+  const button = document.querySelector("#login-screen .login-google");
+  if (button) { button.disabled = true; button.setAttribute("aria-busy", "true"); }
+  showStatus("Connecting to Google...");
   try {
     await signInWithPopup(auth, googleProvider);
-    showStatus("Google লগইন সফল হয়েছে।");
+    showStatus("Google sign-in successful.");
   } catch (error) {
-    showStatus("লগইন সমস্যা: " + error.message);
+    console.error("LAKA Google sign-in failed:", error);
+    const code = error && error.code ? error.code : "unknown";
+    const messages = {
+      "auth/unauthorized-domain": "This website domain is not authorized in Firebase. In Firebase Console → Authentication → Settings → Authorized domains, add: lakaofficial.github.io",
+      "auth/operation-not-allowed": "Google sign-in is disabled. Enable Google under Firebase Console → Authentication → Sign-in method.",
+      "auth/popup-blocked": "The browser blocked the Google sign-in window. Allow pop-ups for this site and try again.",
+      "auth/popup-closed-by-user": "The Google sign-in window was closed before sign-in finished. Try again.",
+      "auth/cancelled-popup-request": "Another Google sign-in window is already opening. Wait a moment and try again.",
+      "auth/network-request-failed": "Network connection failed. Check your internet connection and try again.",
+      "auth/account-exists-with-different-credential": "An account already exists with this email using another sign-in method. Sign in with that method first."
+    };
+    showStatus((messages[code] || ("Google sign-in failed (" + code + "): " + (error.message || "Unknown error"))));
+  } finally {
+    if (button) { button.disabled = false; button.removeAttribute("aria-busy"); }
   }
 };
 
@@ -2737,7 +2744,7 @@ async function handleSeatTap(number) {
 window.showSeatControl = function(number) {
   const user = auth.currentUser;
   if (!user) return;
-  const isOwnerOrAdmin = currentRoomRole === "owner";
+  const isOwnerOrAdmin = currentRoomRole === "owner" || currentRoomRole === "admin";
   let modal = document.getElementById("seat-control-modal");
   if (!modal) {
     modal = document.createElement("div");
@@ -2811,7 +2818,7 @@ async function updateSeat(number, action) {
       for (const ref of seatRefs) seatSnaps.push(await transaction.get(ref));
       if (!roomSnap.exists()) throw new Error("Room পাওয়া যায়নি।");
       const room = roomSnap.data();
-      const isOwnerOrAdmin = room.createdBy === user.uid;
+      const isOwnerOrAdmin = room.createdBy === user.uid || (room.adminUids || []).includes(user.uid);
       const targetIndex = number - 1;
       const targetSnap = seatSnaps[targetIndex];
       if (!targetSnap || !targetSnap.exists()) throw new Error("Seat পাওয়া যায়নি।");
@@ -2828,7 +2835,7 @@ async function updateSeat(number, action) {
         if (targetSeat.occupiedBy !== user.uid) throw new Error("শুধু নিজের সিট ছাড়তে পারবেন।");
         transaction.update(seatRefs[targetIndex], {occupiedBy:null,occupantName:"",occupantPhotoURL:"",updatedAt:serverTimestamp()});
       } else if (action === "lock" || action === "unlock") {
-        if (room.createdBy !== user.uid || number === 1) throw new Error("Only the Group Owner can lock or unlock seats 2–12.");
+        if (!isOwnerOrAdmin || number === 1) throw new Error("Only the Group Owner or an Admin can lock or unlock seats 2–12.");
         if (targetSeat.occupiedBy) throw new Error("সিট খালি না হলে Lock/Unlock করা যাবে না।");
         transaction.update(seatRefs[targetIndex], {locked:action === "lock",updatedAt:serverTimestamp()});
       }
@@ -2921,7 +2928,6 @@ window.join = async function (roomName, roomId) {
     const serverUrl = data.serverUrl || data.url || data.livekitUrl;
     if (!serverUrl || !data.token) throw new Error("Voice server response is missing the LiveKit URL or token.");
 
-   await loadLiveKit();
     joiningRoom = new Room();
     liveRoom = joiningRoom;
     joiningRoom.on(RoomEvent.TrackSubscribed, (track) => {
@@ -2934,6 +2940,8 @@ window.join = async function (roomName, roomId) {
       if (liveRoom !== joiningRoom) return;
       if (seatUnsubscribe) { seatUnsubscribe(); seatUnsubscribe = null; }
       if (roomMessagesUnsubscribe) { roomMessagesUnsubscribe(); roomMessagesUnsubscribe = null; }
+      if (roomEmojiUnsubscribe) { roomEmojiUnsubscribe(); roomEmojiUnsubscribe = null; }
+      if (roomJoinUnsubscribe) { roomJoinUnsubscribe(); roomJoinUnsubscribe = null; }
       liveRoom = null;
       micEnabled = false;
       mySeatNumber = null;
@@ -3016,13 +3024,20 @@ window.toggleEmojiPanel = function(forceOpen) {
     if (chat) chat.style.display = "none";
   }
 };
-let roomJoinUnsubscribe=null, roomJoinQueue=Promise.resolve(), roomJoinSeen=new Set();
+let roomJoinUnsubscribe=null, roomJoinQueue=Promise.resolve(), roomJoinSeen=new Set(), roomJoinInitialSnapshot=true;
 function startRoomJoinListener(){
  const roomId=window.currentRoomId;if(!roomId)return;
  if(roomJoinUnsubscribe){roomJoinUnsubscribe();roomJoinUnsubscribe=null;}
  roomJoinSeen=new Set();
+ roomJoinInitialSnapshot=true;
  const q=query(collection(db,"rooms",roomId,"roomJoinEvents"),orderBy("createdAt","asc"));
- roomJoinUnsubscribe=onSnapshot(q,snap=>snap.docChanges().forEach(change=>{
+ roomJoinUnsubscribe=onSnapshot(q, snap => {
+  if (roomJoinInitialSnapshot) {
+    roomJoinInitialSnapshot=false;
+    snap.docs.forEach(d => roomJoinSeen.add(d.id));
+    return;
+  }
+  snap.docChanges().forEach(change => {
   if(change.type!=="added"||roomJoinSeen.has(change.doc.id))return;
   roomJoinSeen.add(change.doc.id);const data=change.doc.data()||{};
   if(data.senderUid===auth.currentUser?.uid)return;
@@ -3035,7 +3050,8 @@ function startRoomJoinListener(){
    item.append(avatar,name);host.append(item);requestAnimationFrame(()=>{item.style.opacity="1";item.style.transform="translateY(0)";});
    setTimeout(()=>{item.style.opacity="0";item.style.transform="translateY(-24px)";setTimeout(()=>{item.remove();resolve();},450);},1900);
   }));
- })),err=>console.error("Join notification listener:",err));
+  });
+ }, err => console.error("Join notification listener:", err));
 }
 async function publishRoomJoinEvent(){
  const user=auth.currentUser,roomId=window.currentRoomId;if(!user||!roomId)return;
@@ -3227,6 +3243,7 @@ window.leaveRoom = async function () {
 
 
  const groupSettingLabels={name:"Change Group Name",description:"Group Description",history:"Group History",privacy:"Privacy & Password",members:"Group Members",admins:"Admin Management",blocked:"Blocked Members"};
+function escapeGroupHtml(value) { return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
 async function groupOwnerContext(){
  const user=auth.currentUser, id=window.currentRoomId;
  if(!user||!id) throw new Error("Group-এ প্রবেশ করুন।");
@@ -3253,19 +3270,20 @@ window.openGroupSetting=async function(key){
   }else if(key==="history"){
    const snap=await getDocs(query(collection(db,"rooms",ctx.id,"groupHistory")));
    if(snap.empty) add('<div class="setting-row">No group history yet.</div>');
-   snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).forEach(d=>{const x=d.data();add(`<div class="setting-row"><b>${String(x.action||"Update")}</b><br>${String(x.details||"")}<br><small>${x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Pending time"} · ${String(x.actorName||"Owner")}</small></div>`);});
+   snap.docs.sort((a,b)=>(b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0)).forEach(d=>{const x=d.data();add(`<div class="setting-row"><b>${escapeGroupHtml(x.action||"Update")}</b><br>${escapeGroupHtml(x.details||"")}<br><small>${escapeGroupHtml(x.createdAt?.toDate?x.createdAt.toDate().toLocaleString():"Pending time")} · ${escapeGroupHtml(x.actorName||"Owner")}</small></div>`);});
   }else if(key==="privacy"){
    add(`<label>Room Access</label><select id="gs-private" style="width:100%;padding:12px;background:#171126;color:white;border-radius:10px"><option value="false" ${ctx.data.isPrivate?"":"selected"}>Public</option><option value="true" ${ctx.data.isPrivate?"selected":""}>Private (PIN required)</option></select><label>New PIN (4–8 digits)</label><input id="gs-pin" inputmode="numeric" maxlength="8" type="password" placeholder="Leave blank to keep current PIN"><button class="setting-save" onclick="saveGroupPrivacy()">Save Privacy</button>`);
   }else if(key==="members"){
    const seats=await getDocs(collection(db,"rooms",ctx.id,"seats"));
    const ids=new Set(); seats.forEach(d=>{const uid=d.data().occupiedBy;if(uid)ids.add(uid)}); ids.add(ctx.data.createdBy);
-   for(const uid of ids){const us=await getDoc(doc(db,"users",uid));const u=us.exists()?us.data():{};const role=uid===ctx.data.createdBy?"Owner":(ctx.data.adminUids||[]).includes(uid)?"Admin":"Member";add(`<div class="setting-row"><b>${String(u.name||"LAKA Member")}</b><br>${role}</div>`);}
+   for(const uid of ids){const us=await getDoc(doc(db,"users",uid));const u=us.exists()?us.data():{};const role=uid===ctx.data.createdBy?"Owner":(ctx.data.adminUids||[]).includes(uid)?"Admin":"Member";add(`<div class="setting-row"><b>${escapeGroupHtml(u.name||"LAKA Member")}</b><br>${role}</div>`);}
   }else if(key==="admins"){
    add('<p>Add or remove Admin using the member Public UID is not supported here; enter the member Firebase UID.</p><input id="gs-admin-uid" placeholder="Member Firebase UID"><button class="setting-save" onclick="changeGroupAdmin(true)">Add Admin</button><button class="setting-save" style="background:#a73553" onclick="changeGroupAdmin(false)">Remove Admin</button>');
-   (ctx.data.adminUids||[]).forEach(uid=>add(`<div class="setting-row">Admin: ${String(uid)}</div>`));
+   (ctx.data.adminUids||[]).forEach(uid=>add(`<div class="setting-row">Admin: ${escapeGroupHtml(uid)}</div>`));
   }else if(key==="blocked"){
    add('<input id="gs-block-uid" placeholder="Member Firebase UID"><button class="setting-save" onclick="changeBlockedMember(true)">Block Member</button>');
-   (ctx.data.blockedUids||[]).forEach(uid=>add(`<div class="setting-row">${String(uid)} <button onclick="unblockGroupMember('${String(uid).replace(/'/g,"\\'")}')">Unblock</button></div>`));
+   (ctx.data.blockedUids||[]).forEach(uid=>add(`<div class="setting-row">${escapeGroupHtml(uid)} <button type="button" data-unblock-uid="${escapeGroupHtml(uid)}">Unblock</button></div>`));
+   box.querySelectorAll("[data-unblock-uid]").forEach(button => { button.addEventListener("click", () => window.unblockGroupMember(button.dataset.unblockUid)); });
   }
  }catch(e){showStatus(e.message);}
 };
