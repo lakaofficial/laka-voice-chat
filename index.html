@@ -1627,7 +1627,20 @@ import {
   writeBatch
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
  
-import { Room, RoomEvent } from "https://esm.sh/livekit-client@2.15.6";
+let Room = null;
+let RoomEvent = null;
+
+async function loadLiveKit() {
+  if (Room && RoomEvent) return;
+
+  const liveKit = await import(
+    "https://esm.sh/livekit-client@2.15.6"
+  );
+
+  Room = liveKit.Room;
+  RoomEvent = liveKit.RoomEvent;
+}
+ 
 
 const TOKEN_SERVER = "https://laka-voice.mdmaniksarkar999.workers.dev";
 
@@ -2910,6 +2923,7 @@ window.join = async function (roomName, roomId) {
     const serverUrl = data.serverUrl || data.url || data.livekitUrl;
     if (!serverUrl || !data.token) throw new Error("Voice server response is missing the LiveKit URL or token.");
 
+   await loadLiveKit();
     joiningRoom = new Room();
     liveRoom = joiningRoom;
     joiningRoom.on(RoomEvent.TrackSubscribed, (track) => {
