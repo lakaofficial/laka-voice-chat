@@ -38,10 +38,9 @@ jobs:
       - name: Unpack Android project
         run: unzip -q LAKA-Android-APK-Source.zip -d android-project
 
-- name: Fix Android website URL
+      - name: Fix Android website URL
         run: |
-          find android-project -name "AndroidManifest.xml" -type f -exec sed -i 's#https://sarkarmanik930-droid.github.io/laka-voice-chat/#https://lakaofficial.github.io/laka-voice-chat/#g' {} +
-          find android-project -name "*.java" -type f -exec sed -i 's#https://sarkarmanik930-droid.github.io/laka-voice-chat/#https://lakaofficial.github.io/laka-voice-chat/#g' {} +
+          find android-project -type f \( -name "AndroidManifest.xml" -o -name "*.java" \) -exec sed -i 's#https://sarkarmanik930-droid.github.io/laka-voice-chat/#https://lakaofficial.github.io/laka-voice-chat/#g' {} +
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
