@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#100d27">
 <title>LAKA VOICE CHAT</title>
-<meta name="laka-build" content="group-dashboard-member-card-seat-menu-room-chat-step4-v3">
+<meta name="laka-build" content="group-dashboard-step5-reviewed-activity-v1">
 
 <style>
 *{box-sizing:border-box}
@@ -446,8 +446,8 @@ nav button.active .nav-icon{
 
 #seat-grid {
  display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:20px 10px;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:16px 8px;
  margin:25px 0;
  text-align:center;
 }
@@ -741,6 +741,7 @@ nav button.active .nav-icon{
 .me-save{width:100%;padding:13px;border:0;border-radius:12px;background:#9654e8;color:white;font-weight:800;margin-top:10px}
 .me-cancel{width:100%;padding:11px;border:1px solid #ffffff25;border-radius:12px;background:transparent;color:#fff;margin-top:8px}
 
+@keyframes lakaEmojiFloat{0%{opacity:0;transform:translate(-50%,14px) scale(.65)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-58px) scale(1.18)}}
 </style>
 <meta name="description" content="LAKA VOICE CHAT community app">
 <style id="laka-v1-integrity-fixes">
@@ -1107,52 +1108,96 @@ nav button.active .nav-icon{
  
  <div id="home-screen">
  <header class="brand-header">
-  <div class="brand-logo"><span class="brand-crown">👑</span><span><b>LAKA</b><small>VOICE CHAT</small></span></div>
-  <div class="brand-actions">
-   <button class="lang-pill" onclick="changeLang()" aria-label="Language">◎ EN⌄</button>
-   <button class="header-icon" onclick="openSearch()" aria-label="Search">⌕</button>
-   <button class="header-icon notification-icon" onclick="showAppTab('Message')" aria-label="Notifications">♟<i>3</i></button>
-  </div>
+  <div class="brand-logo"><span class="brand-crown">👑</span><span>LAKA<small>VOICE CHAT</small></span></div>
+  <div class="brand-actions"><button class="add-room" onclick="openCreateRoom()" aria-label="Create room">+</button><button class="home-calendar" onclick="showAppTab('Event')" aria-label="Calendar">▦</button></div>
  </header>
- <header class="top-menu">
-  <button class="tab active" onclick="showHomeTab('popular')">🔥 Popular</button>
-  <button class="tab" onclick="showHomeTab('following')">♟ Following</button>
-  <button class="add-room" onclick="openCreateRoom()" aria-label="Create Group">+</button>
-  <button class="search-pill" onclick="openSearch()">⌕ Search</button>
- </header>
- <main>
-  <div id="search-panel" class="search-panel">
-   <h2>Find Friends</h2>
-   <input id="friend-search" placeholder="Name or Public UID">
-   <button class="search-action" onclick="searchFriend()">Search People</button>
-   <div id="search-results"></div>
-   <hr>
-   <h2>Find a Group</h2>
-   <input id="room-search" placeholder="Group name or Room ID">
-   <button class="search-action" onclick="searchVoiceRoom()">Search Groups</button>
-   <div id="room-search-results"></div>
+<header class="top-menu">
+ <button class="tab active" onclick="showHomeTab('popular')">Popular</button>
+ <button class="tab" onclick="showHomeTab('following')">Following</button>
+ <span class="top-menu-spacer"></span>
+ <button class="search-btn" onclick="openSearch()" aria-label="Search">⌕</button>
+</header>
+  
+ 
+
+
+
+  
+<main>
+
+
+
+
+
+ 
+<div id="search-panel"
+style="max-height:0;opacity:0;overflow:hidden;
+transition:max-height .5s ease,opacity .5s ease;margin:0;
+background:#171326;padding:15px;border-radius:15px;">
+
+  <h2>🔍 Find Friends</h2>
+
+  <input id="friend-search"
+  placeholder="নাম অথবা Public UID লিখুন"
+  style="width:100%;padding:14px;border-radius:10px;border:0">
+
+  <button class="btn phone"
+  onclick="searchFriend()">Search Friends</button>
+
+  <div id="search-results"></div>
+
+  <hr style="margin:20px 0;border-color:#ffffff33">
+
+  <h2>🎙️ Find Voice Room</h2>
+
+  <input id="room-search"
+  placeholder="Room ID লিখুন"
+  style="width:100%;padding:14px;border-radius:10px;border:0">
+
+  <button class="btn phone"
+  onclick="searchVoiceRoom()">Search Room</button>
+
+  <div id="room-search-results"></div>
+
+</div>
+
+ 
+
+ 
+ <section class="laka-promo-banner">
+  <div class="promo-mic">🎧🎙️</div>
+  <div class="promo-copy"><strong>Welcome to</strong><b>LAKA VOICE CHAT</b><span>Make friends, talk and<br>share happiness.</span></div>
+ </section>
+ <section class="home-welcome-strip">
+  <div class="home-welcome-left">
+   <div class="home-user-avatar">🎙️</div>
+   <div style="min-width:0"><div class="home-welcome-name" id="welcome">Welcome to LAKA!</div><div class="home-welcome-sub">Make friends, talk and share happiness.</div></div>
   </div>
-  <section class="laka-promo-banner">
-   <div class="promo-mic">🏆</div>
-   <div class="promo-copy"><b>✨ LAKA SPECIAL EVENTS</b><strong>Discover Exciting Events</strong><span>Join the fun with LAKA Community!</span></div>
-   <div class="promo-gift">🎁</div>
-  </section>
-  <section class="home-shortcuts">
-   <button class="shortcut wallet-shortcut" onclick="openMeFeature('Wallet')"><span>▣</span><b>Wallet 💎</b></button>
-   <button class="shortcut charm-shortcut" onclick="openMeFeature('Charm')"><span>🎁</span><b>Charm</b></button>
-   <button class="shortcut couple-shortcut" onclick="openMeFeature('Couple')"><span>💑</span><b>Couple</b></button>
-  </section>
-  <div class="home-section-heading"><h2>Voice Groups</h2><small>Find a room and join the conversation</small></div>
-  <div id="dynamic-rooms"></div>
-  <section id="create-room" style="display:none;background:#171326;padding:18px;border-radius:18px;margin-top:20px">
-   <h2>Create Group</h2>
-   <input id="new-room-name" type="text" placeholder="Group Name" style="width:100%;padding:14px;margin:8px 0;border-radius:10px">
-   <textarea id="new-room-description" placeholder="Group Description" style="width:100%;padding:14px;margin:8px 0;border-radius:10px"></textarea>
-   <label>Group Picture</label><input id="new-room-photo" type="file" accept="image/*">
-   <p>Voice Seats: 12</p><button onclick="createVoiceRoom()">Create Group</button>
-  </section>
-  <footer></footer>
- </main>
+  
+ </section>
+<div class="home-section-heading"><h2>Voice Rooms</h2><small>Tap a room to join</small></div>
+<div id="dynamic-rooms"></div>
+<section id="create-room" style="display:none;background:#171326;padding:18px;border-radius:18px;margin-top:20px">
+  <h2>Create Voice Room</h2>
+
+  <input id="new-room-name" type="text"
+    placeholder="Room Name"
+    style="width:100%;padding:14px;margin:8px 0;border-radius:10px">
+
+  <textarea id="new-room-description"
+    placeholder="Room Description"
+    style="width:100%;padding:14px;margin:8px 0;border-radius:10px"></textarea>
+
+  <label>Room Photo</label>
+  <input id="new-room-photo" type="file" accept="image/*">
+
+  <p>Voice Seats: 12</p>
+
+  <button onclick="createVoiceRoom()">Create Room</button>
+ </section>
+
+ <footer></footer>
+</main>
 
 <section id="me-page">
  <div class="me-name" id="me-display-name">User</div>
@@ -1231,13 +1276,13 @@ nav button.active .nav-icon{
  </button>
 
  <button data-app-tab="Event" onclick="showAppTab('Event')">
-  <span class="nav-icon">★</span>
+  <span class="nav-icon">🎟</span>
   <span>Event</span>
  </button>
 
  <button data-app-tab="Message" onclick="showAppTab('Message')">
-  <span class="nav-icon">☏</span>
-  <span>Messages</span>
+  <span class="nav-icon">📩</span>
+  <span>Message</span>
  </button>
 
  <button data-app-tab="Me" onclick="showAppTab('Me')">
@@ -1255,7 +1300,7 @@ nav button.active .nav-icon{
 
   
  <div style="display:flex;justify-content:space-between;align-items:center">
-    <div class="room-heading-identity"><div id="current-room-avatar" class="current-room-avatar" aria-label="Group picture">👥</div><div class="room-heading-text"><h2 id="current-room" onclick="openCurrentGroupActions()" style="cursor:pointer;margin:0">Voice Room</h2><small id="current-room-id"></small></div></div>
+    <div style="display:flex;align-items:center;gap:8px;min-width:0"><h2 id="current-room" onclick="openCurrentGroupActions()" style="cursor:pointer;margin:0">Voice Room</h2></div>
   
     <div style="display:flex;gap:8px">
      
@@ -1280,9 +1325,10 @@ nav button.active .nav-icon{
   <button onclick="unlockRoomPrivate()">🔓 Make Room Public</button>
 
 </div>
-<div id="laka-group-settings" style="display:none;background:#211832;border:1px solid #6d4c98;border-radius:16px;padding:14px;margin:12px 0;color:#fff">
+<div id="laka-group-settings" style="display:none;position:fixed;inset:0;z-index:30000;background:#05020bc9;backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px;color:#fff" onclick="if(event.target===this)closeGroupSettings()">
+ <div id="group-settings-card" style="width:min(460px,100%);max-height:82vh;overflow:auto;background:#211832;border:1px solid #8d65c4;border-radius:16px;padding:14px;box-shadow:0 15px 45px #000b">
   <div id="group-settings-home">
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><strong style="font-size:18px">Group Settings</strong><span style="margin-left:auto;color:#cbb8e8;font-size:11px">OWNER ONLY</span></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><strong style="font-size:18px">Group Settings</strong><span style="margin-left:auto;color:#cbb8e8;font-size:11px">OWNER ONLY</span><button type="button" onclick="closeGroupSettings()" aria-label="Close" style="border:0;border-radius:9px;background:#493365;color:#fff;padding:7px 11px">✕</button></div>
     <div style="margin-bottom:10px"><input id="gs-group-photo" type="file" accept="image/*" style="display:none" onchange="changeGroupPhoto(event)"><button class="setting-save" onclick="document.getElementById('gs-group-photo').click()">📷 Change Group Profile Picture</button></div>
     <div class="group-settings-list">
       <button onclick="openGroupSetting('name')">✏️　Change Group Name <span>›</span></button>
@@ -1299,11 +1345,12 @@ nav button.active .nav-icon{
     <h3 id="group-setting-title" style="margin:0 0 12px"></h3>
     <div id="group-setting-content"></div>
   </div>
+ </div>
 </div>
   <div id="room-menu" class="room-action-menu" style="display:none" role="menu" aria-label="Room options">
     <button type="button" role="menuitem" onclick="shareRoom();closeRoomMenu()"><span class="room-menu-icon">↗</span><span>Share</span></button>
     <button type="button" role="menuitem" onclick="minimizeRoom();closeRoomMenu()"><span class="room-menu-icon">⤢</span><span>Mini</span></button>
-    <button type="button" role="menuitem" onclick="leaveRoom();closeRoomMenu()"><span class="room-menu-icon room-exit-icon">⏻</span><span>Exit</span></button>
+    <button type="button" role="menuitem" onclick="leaveRoom()"><span class="room-menu-icon room-exit-icon">⏻</span><span>Exit</span></button>
   </div>
 
   <div id="voice-status">Room Status</div>
@@ -1370,11 +1417,14 @@ nav button.active .nav-icon{
   </button>
   </div>
 
-  <div id="room-activity-area" aria-label="Group messages and emoji activity">
-    <div id="room-activity-history" aria-live="polite"></div>
-    <div id="room-floating-layer"></div>
-  </div>
+  <section id="room-activity-feed" aria-label="Group activity" style="margin:18px 0 92px;padding:12px 10px 16px;text-align:left;border-top:1px solid #ffffff22;min-height:150px">
+    <div style="font-size:13px;font-weight:700;color:#d9c4ff;margin-bottom:10px">Group Activity</div>
+    <div id="room-activity-items" style="display:flex;flex-direction:column;gap:9px;max-height:38vh;overflow-y:auto;overscroll-behavior:contain;padding:2px 2px 8px">
+      <div id="room-activity-empty" style="font-size:12px;color:#a99abb;text-align:center;padding:18px 4px">Messages and emoji activity will appear here.</div>
+    </div>
+  </section>
 
+  <div id="room-join-notifications" aria-live="polite" style="position:fixed;left:12px;right:12px;bottom:132px;height:104px;z-index:1800;overflow:hidden;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;gap:6px"></div>
   <div id="room-bottom-controls">
   <button class="room-control-btn mic-control" id="mic-btn"
     onclick="toggleMic()" aria-label="Mic">🎙️</button>
@@ -1391,10 +1441,10 @@ nav button.active .nav-icon{
     aria-label="Gift">🎁</button>
   </div>
 
-  <div id="room-chat-panel" style="display:none;position:fixed;left:10px;right:10px;bottom:76px;z-index:2500;max-height:58vh;background:#17102b;border:1px solid #8d65c4;border-radius:18px;padding:12px;box-shadow:0 8px 28px #000b;color:#fff">
+  <div id="room-chat-panel" style="display:none;position:fixed;left:10px;right:10px;bottom:76px;z-index:2500;max-height:34vh;background:#17102b;border:0;border-radius:14px;padding:9px;box-shadow:0 8px 28px #000b;color:#fff">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><strong>Group Messages</strong><button onclick="toggleRoomChat(false)" style="background:#493365;color:#fff;border:0;border-radius:8px;padding:6px 10px">Close</button></div>
-    <div id="room-chat-messages" style="height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:5px 2px"></div>
-    <div style="display:flex;gap:7px;margin-top:9px"><input id="room-chat-input" type="text" maxlength="1000" placeholder="Write a message..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendRoomMessage()}" style="flex:1;min-width:0;border:1px solid #7655a4;border-radius:12px;background:#09051b;color:#fff;padding:11px"><button type="button" id="room-chat-send" onclick="sendRoomMessage()" style="border:0;border-radius:12px;background:#8658ef;color:#fff;padding:0 15px;font-weight:bold">Send</button></div>
+    <div id="room-chat-messages" style="height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:5px 2px"></div>
+    <div style="display:flex;gap:7px;margin-top:9px"><input id="room-chat-input" type="text" maxlength="1000" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendRoomMessage()" style="flex:1;min-width:0;border:1px solid #7655a4;border-radius:12px;background:#09051b;color:#fff;padding:11px"><button onclick="sendRoomMessage()" style="border:0;border-radius:12px;background:#8658ef;color:#fff;padding:0 15px;font-weight:bold">Send</button></div>
   </div>
   <div id="emoji-panel" style="display:none;position:fixed;left:10px;right:10px;bottom:76px;z-index:2600;padding:14px;border-radius:20px;background:linear-gradient(145deg,#302052,#130d29);border:1px solid #b98cff;box-shadow:0 8px 25px #0009;color:#fff">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><strong>Choose an Emoji</strong><button onclick="toggleEmojiPanel(false)" style="border:0;border-radius:8px;background:#493365;color:#fff;padding:6px 10px">Close</button></div>
@@ -2084,10 +2134,10 @@ function startLakaRoomsFeed(){
    const groupPhotoURL=data.photoURL||data.groupPhotoURL||data.photoUrl||data.imageURL||"";
    if(groupPhotoURL){
     const photo=document.createElement("img");photo.className="room-photo";photo.src=groupPhotoURL;photo.alt=(data.name||"Voice Room")+" picture";photo.loading="lazy";photo.style.cssText="display:block;width:100%;height:100%;object-fit:cover";
-    photo.onerror=()=>{photo.remove();const fallback=document.createElement("div");fallback.className="room-photo-placeholder";fallback.textContent="👥";photoWrap.prepend(fallback);};
+    photo.onerror=()=>{photo.remove();const fallback=document.createElement("div");fallback.className="room-photo-placeholder";fallback.textContent="🎙️";photoWrap.prepend(fallback);};
     photoWrap.append(photo);
    }else{
-    const icon=document.createElement("div");icon.className="room-photo-placeholder";icon.textContent="👥";photoWrap.append(icon);
+    const icon=document.createElement("div");icon.className="room-photo-placeholder";icon.textContent="🎙️";photoWrap.append(icon);
    }
    const ownerRow=document.createElement("div");ownerRow.className="room-owner-row";
    const ownerAvatar=document.createElement("div");ownerAvatar.className="room-owner-avatar";ownerAvatar.textContent="👤";
@@ -2676,7 +2726,7 @@ async function handleSeatTap(number) {
 window.showSeatControl = function(number) {
   const user = auth.currentUser;
   if (!user) return;
-  const isOwnerOrAdmin = currentRoomRole === "owner" || currentRoomRole === "admin";
+  const isOwnerOrAdmin = currentRoomRole === "owner";
   let modal = document.getElementById("seat-control-modal");
   if (!modal) {
     modal = document.createElement("div");
@@ -2750,14 +2800,14 @@ async function updateSeat(number, action) {
       for (const ref of seatRefs) seatSnaps.push(await transaction.get(ref));
       if (!roomSnap.exists()) throw new Error("Room পাওয়া যায়নি।");
       const room = roomSnap.data();
-      const isOwnerOrAdmin = room.createdBy === user.uid || (room.adminUids || []).includes(user.uid);
+      const isOwnerOrAdmin = room.createdBy === user.uid;
       const targetIndex = number - 1;
       const targetSnap = seatSnaps[targetIndex];
       if (!targetSnap || !targetSnap.exists()) throw new Error("Seat পাওয়া যায়নি।");
       const targetSeat = targetSnap.data();
       if (action === "claim") {
         if (targetSeat.locked || targetSeat.occupiedBy) throw new Error("সিটটি এখন খালি নেই।");
-        if (number === 1 && !isOwnerOrAdmin) throw new Error("Host Seat শুধু Owner/Admin নিতে পারবেন।");
+        if (number === 1 && room.createdBy !== user.uid) throw new Error("Only this Group Owner can occupy the Host Seat.");
         const previousIndex = seatSnaps.findIndex((snap,idx) => snap.exists() && snap.data().occupiedBy === user.uid && idx !== targetIndex);
         if (previousIndex >= 0) {
           transaction.update(seatRefs[previousIndex], {occupiedBy:null,occupantName:"",occupantPhotoURL:"",updatedAt:serverTimestamp()});
@@ -2767,7 +2817,7 @@ async function updateSeat(number, action) {
         if (targetSeat.occupiedBy !== user.uid) throw new Error("শুধু নিজের সিট ছাড়তে পারবেন।");
         transaction.update(seatRefs[targetIndex], {occupiedBy:null,occupantName:"",occupantPhotoURL:"",updatedAt:serverTimestamp()});
       } else if (action === "lock" || action === "unlock") {
-        if (!isOwnerOrAdmin || number === 1) throw new Error("এই সিট Lock/Unlock করার অনুমতি নেই।");
+        if (room.createdBy !== user.uid || number === 1) throw new Error("Only the Group Owner can lock or unlock seats 2–12.");
         if (targetSeat.occupiedBy) throw new Error("সিট খালি না হলে Lock/Unlock করা যাবে না।");
         transaction.update(seatRefs[targetIndex], {locked:action === "lock",updatedAt:serverTimestamp()});
       }
@@ -2841,18 +2891,6 @@ window.join = async function (roomName, roomId) {
 
     const roomTitle = document.getElementById("current-room");
     if (roomTitle) roomTitle.textContent = roomName;
-    const roomAvatar = document.getElementById("current-room-avatar");
-    if (roomAvatar) {
-      roomAvatar.textContent = "";
-      const picture = roomData.photoURL || roomData.groupPhotoURL || roomData.photoUrl || roomData.imageURL || "";
-      if (picture) {
-        const img = document.createElement("img"); img.src = picture; img.alt = roomName + " group picture";
-        img.onerror = () => { img.remove(); roomAvatar.textContent = "👥"; };
-        roomAvatar.append(img);
-      } else roomAvatar.textContent = "👥";
-    }
-    const roomIdLabel = document.getElementById("current-room-id");
-    if (roomIdLabel) roomIdLabel.textContent = "ID: " + roomId;
     const chatPanel = document.getElementById("room-chat-panel");
     if (chatPanel) chatPanel.style.display = "none";
     const emojiPanel = document.getElementById("emoji-panel");
@@ -2901,7 +2939,10 @@ window.join = async function (roomName, roomId) {
     showRoomScreen();
     if (micButton) micButton.style.opacity = "0.55";
     await startSeatListener(roomId);
-    if (voiceStatus) voiceStatus.textContent = "Connected to group.";
+    startRoomEmojiListener();
+    startRoomJoinListener();
+    await publishRoomJoinEvent();
+    if (voiceStatus) voiceStatus.textContent = "";
     showStatus("Successfully joined the group.");
   } catch (error) {
     if (seatUnsubscribe) { seatUnsubscribe(); seatUnsubscribe = null; }
@@ -2963,13 +3004,63 @@ window.toggleEmojiPanel = function(forceOpen) {
     if (chat) chat.style.display = "none";
   }
 };
+let roomJoinUnsubscribe=null, roomJoinQueue=Promise.resolve(), roomJoinSeen=new Set();
+function startRoomJoinListener(){
+ const roomId=window.currentRoomId;if(!roomId)return;
+ if(roomJoinUnsubscribe){roomJoinUnsubscribe();roomJoinUnsubscribe=null;}
+ roomJoinSeen=new Set();
+ const q=query(collection(db,"rooms",roomId,"roomJoinEvents"),orderBy("createdAt","asc"));
+ roomJoinUnsubscribe=onSnapshot(q,snap=>snap.docChanges().forEach(change=>{
+  if(change.type!=="added"||roomJoinSeen.has(change.doc.id))return;
+  roomJoinSeen.add(change.doc.id);const data=change.doc.data()||{};
+  if(data.senderUid===auth.currentUser?.uid)return;
+  roomJoinQueue=roomJoinQueue.then(()=>new Promise(resolve=>{
+   const host=document.getElementById("room-join-notifications");if(!host){resolve();return;}
+   const item=document.createElement("div");item.style.cssText="display:flex;align-items:center;gap:9px;width:max-content;max-width:85%;padding:6px 12px;border-radius:24px;background:#211832eF;color:#fff;box-shadow:0 4px 12px #0008;opacity:0;transform:translateY(18px);transition:opacity .35s,transform .45s";
+   const avatar=document.createElement("span");avatar.style.cssText="width:34px;height:34px;border-radius:50%;overflow:hidden;background:#594477;display:flex;align-items:center;justify-content:center;flex:none";
+   if(data.senderPhotoURL){const img=document.createElement("img");img.src=data.senderPhotoURL;img.alt="";img.style.cssText="width:100%;height:100%;object-fit:cover";avatar.append(img);}else avatar.textContent="👤";
+   const name=document.createElement("strong");name.textContent=data.senderName||"Member";name.style.cssText="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis";
+   item.append(avatar,name);host.append(item);requestAnimationFrame(()=>{item.style.opacity="1";item.style.transform="translateY(0)";});
+   setTimeout(()=>{item.style.opacity="0";item.style.transform="translateY(-24px)";setTimeout(()=>{item.remove();resolve();},450);},1900);
+  }));
+ })),err=>console.error("Join notification listener:",err));
+}
+async function publishRoomJoinEvent(){
+ const user=auth.currentUser,roomId=window.currentRoomId;if(!user||!roomId)return;
+ try{const snap=await getDoc(doc(db,"users",user.uid)),u=snap.exists()?snap.data():{};await addDoc(collection(db,"rooms",roomId,"roomJoinEvents"),{senderUid:user.uid,senderName:u.name||"Member",senderPhotoURL:u.photoURL||u.profilePicture||"",createdAt:serverTimestamp()});}catch(e){console.error("Join notification publish:",e);}
+}
+let roomEmojiUnsubscribe = null;
+let roomEmojiInitialSnapshot = true;
 window.selectRoomEmoji = async function(emoji) {
-  const chat=document.getElementById("room-chat-panel");
-  window.toggleEmojiPanel(false);
-  if(chat)chat.style.display="block";
-  startRoomMessages();
-  await window.sendRoomMessage(emoji);
+  const user=auth.currentUser, roomId=window.currentRoomId;
+  if(!user||!roomId||!liveRoom||mySeatNumber===null){showStatus("Take a seat before sending an emoji.");return;}
+  try{
+    const profile=await getDoc(doc(db,"users",user.uid));
+    const u=profile.exists()?profile.data():{};
+    await addDoc(collection(db,"rooms",roomId,"roomEmojis"),{emoji,senderUid:user.uid,senderName:u.name||"Member",seatNumber:mySeatNumber,createdAt:serverTimestamp()});
+    window.toggleEmojiPanel(false);
+  }catch(err){console.error("Emoji send failed:",err);showStatus("Emoji could not be sent: "+err.message);}
 };
+function startRoomEmojiListener(){
+ const roomId=window.currentRoomId;if(!roomId)return;
+ if(roomEmojiUnsubscribe){roomEmojiUnsubscribe();roomEmojiUnsubscribe=null;}
+ roomEmojiInitialSnapshot = true;
+ const q=query(collection(db,"rooms",roomId,"roomEmojis"),orderBy("createdAt","desc"));
+ roomEmojiUnsubscribe=onSnapshot(q,snap=>{
+  if(roomEmojiInitialSnapshot){roomEmojiInitialSnapshot=false;return;}
+  snap.docChanges().forEach(change=>{
+   if(change.type!=="added")return;
+   const data=change.doc.data()||{};
+   appendRoomActivity("emoji",data);
+   const seat=document.querySelector('#seat-grid .seat[data-seat="'+Number(data.seatNumber)+'"] .seat-icon');
+   if(!seat||!data.emoji)return;
+   const floater=document.createElement("span");floater.className="room-seat-emoji-float";floater.textContent=data.emoji;
+   floater.style.cssText="position:absolute;left:50%;top:-8px;transform:translateX(-50%);z-index:20;font-size:34px;pointer-events:none;filter:drop-shadow(0 3px 5px #000);animation:lakaEmojiFloat 3s ease-out forwards";
+   if(getComputedStyle(seat).position==="static")seat.style.position="relative";
+   seat.appendChild(floater);setTimeout(()=>floater.remove(),3000);
+  });
+ },err=>{console.error("Emoji listener:",err);});
+}
 window.toggleRoomChat = function(forceOpen) {
   const panel = document.getElementById("room-chat-panel");
   if (!panel) return;
@@ -2985,6 +3076,18 @@ window.toggleRoomChat = function(forceOpen) {
     setTimeout(() => document.getElementById("room-chat-input")?.focus(), 80);
   }
 };
+function appendRoomActivity(kind, data){
+  const feed=document.getElementById("room-activity-items");
+  if(!feed)return;
+  document.getElementById("room-activity-empty")?.remove();
+  const row=document.createElement("div");
+  row.style.cssText="display:flex;align-items:center;gap:8px;max-width:100%;padding:7px 9px;border-radius:11px;background:#ffffff0c;color:#fff;font-size:12px;overflow-wrap:anywhere";
+  const who=document.createElement("strong");who.textContent=data.senderName||"Member";who.style.cssText="color:#d9c4ff;flex:none";
+  const body=document.createElement("span");body.textContent=kind==="emoji"?(data.emoji||""): (data.text||"");
+  row.append(who,body);feed.append(row);
+  while(feed.children.length>80)feed.firstElementChild.remove();
+  feed.scrollTop=feed.scrollHeight;
+}
 function startRoomMessages(){
   const roomId=window.currentRoomId,user=auth.currentUser,list=document.getElementById("room-chat-messages");
   if(!roomId||!user||!list)return;
@@ -2995,19 +3098,22 @@ function startRoomMessages(){
     snap.docs.slice(-100).forEach(d=>{const m=d.data()||{};const row=document.createElement("div");row.style.cssText="align-self:"+(m.senderUid===user.uid?"flex-end":"flex-start")+";max-width:88%;background:"+(m.senderUid===user.uid?"#56358c":"#302744")+";border-radius:12px;padding:7px 10px;overflow-wrap:anywhere";
       const who=document.createElement("small");who.textContent=m.senderName||"Member";who.style.cssText="display:block;color:#d5baff;font-size:10px;margin-bottom:3px";
       const body=document.createElement("div");body.textContent=m.text||"";row.append(who,body);list.append(row);
-    });list.scrollTop=list.scrollHeight;
+    });
+    const feed=document.getElementById("room-activity-items");
+    if(feed){feed.textContent="";snap.docs.slice(-80).forEach(d=>appendRoomActivity("message",d.data()||{}));}
+    list.scrollTop=list.scrollHeight;
   },err=>{console.error("Room messages listener:",err);showStatus("Unable to load group messages: "+err.message);});
 }
-window.sendRoomMessage=async function(overrideText){
+window.sendRoomMessage=async function(){
   const input=document.getElementById("room-chat-input"),user=auth.currentUser,roomId=window.currentRoomId;
-  const message=String(typeof overrideText === "string" ? overrideText : (input?.value||"")).trim();if(!message)return;
+  const message=(input?.value||"").trim();if(!message)return;
   if(!user||!roomId){showStatus("Join a group before sending messages.");return;}
   try{
     const profile=await getDoc(doc(db,"users",user.uid));const u=profile.exists()?profile.data():{};
     await addDoc(collection(db,"rooms",roomId,"messages"),{text:message,senderUid:user.uid,senderName:u.name||"Member",senderPhotoURL:u.photoURL||u.profilePicture||"",createdAt:serverTimestamp()});
-    if(input && typeof overrideText !== "string") input.value="";
-    startRoomMessages();
-  }catch(err){console.error("sendRoomMessage failed:",err);showStatus("Message could not be sent: "+(err.code ? err.code+" — " : "")+err.message);}
+    input.value="";
+    window.toggleRoomChat(false);
+  }catch(err){console.error(err);showStatus("Message could not be sent: "+err.message);}
 };
 
 window.toggleMic = async function () {
@@ -3079,6 +3185,11 @@ window.leaveRoom = async function () {
     seatUnsubscribe();
     seatUnsubscribe = null;
   }
+  if(roomEmojiUnsubscribe){roomEmojiUnsubscribe();roomEmojiUnsubscribe=null;}
+  roomEmojiInitialSnapshot = true;
+  if(roomJoinUnsubscribe){roomJoinUnsubscribe();roomJoinUnsubscribe=null;}
+  if(roomMessagesUnsubscribe){roomMessagesUnsubscribe();roomMessagesUnsubscribe=null;}
+  window.toggleEmojiPanel(false);window.toggleRoomChat(false);closeGroupSettings();
 
   // Voice Room সংযোগ বন্ধ করা
   if (liveRoom) {
@@ -3149,7 +3260,7 @@ window.openGroupSetting=async function(key){
 window.backGroupSettings=function(){document.getElementById("group-settings-detail").style.display="none";document.getElementById("group-settings-home").style.display="block";};
 window.saveGroupField=async function(field,inputId){try{const ctx=await groupOwnerContext();const value=document.getElementById(inputId).value.trim();if(!value)throw new Error("খালি রাখা যাবে না।");await updateDoc(ctx.ref,{[field]:value,updatedAt:serverTimestamp()});await writeGroupHistory(ctx,groupSettingLabels[field],"Updated to: "+value);if(field==="name")document.getElementById("current-room").textContent=value;showStatus("Group information saved.");}catch(e){showStatus("Save failed: "+e.message);}};
 window.saveGroupPrivacy=async function(){try{const ctx=await groupOwnerContext();const isPrivate=document.getElementById("gs-private").value==="true",pin=document.getElementById("gs-pin").value.trim();const idToken=await ctx.user.getIdToken();if(isPrivate){if(!/^\d{4,8}$/.test(pin))throw new Error("Private করতে নতুন ৪–৮ সংখ্যার PIN দিন।");const response=await fetch(TOKEN_SERVER+"/set-room-pin",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({roomId:ctx.id,pin})});const result=await response.json();if(!response.ok)throw new Error(result.error||"PIN save করা যায়নি।");await updateDoc(ctx.ref,{isPrivate:true,updatedAt:serverTimestamp()});}else{await updateDoc(ctx.ref,{isPrivate:false,updatedAt:serverTimestamp()});const response=await fetch(TOKEN_SERVER+"/clear-room-pin",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+idToken},body:JSON.stringify({roomId:ctx.id})});const result=await response.json();if(!response.ok)throw new Error(result.error||"PIN clear করা যায়নি।");}await writeGroupHistory(ctx,"Privacy & Password",isPrivate?"Private access enabled":"Public access enabled");showStatus("Privacy settings saved.");}catch(e){showStatus(e.message);}};
-window.changeGroupPhoto=async function(event){try{const ctx=await groupOwnerContext(),file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))throw new Error("Image file নির্বাচন করুন।");if(file.size>5*1024*1024)throw new Error("ছবি ৫ MB-এর কম হতে হবে।");const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("ছবি পড়া যায়নি।"));reader.onload=()=>{const image=new Image();image.onerror=()=>reject(new Error("ছবি খোলা যায়নি।"));image.onload=()=>{const scale=Math.min(1,420/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.55));};image.src=reader.result;};reader.readAsDataURL(file);});await updateDoc(ctx.ref,{photoURL:dataUrl,updatedAt:serverTimestamp()});const headerAvatar=document.getElementById("current-room-avatar");if(headerAvatar){headerAvatar.textContent="";const headerImage=document.createElement("img");headerImage.src=dataUrl;headerImage.alt="Group picture";headerAvatar.append(headerImage);}await writeGroupHistory(ctx,"Group Profile Picture","Group picture changed");showStatus("Group picture updated.");}catch(e){showStatus(e.message);}finally{event.target.value="";}};
+window.changeGroupPhoto=async function(event){try{const ctx=await groupOwnerContext(),file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/"))throw new Error("Image file নির্বাচন করুন।");if(file.size>5*1024*1024)throw new Error("ছবি ৫ MB-এর কম হতে হবে।");const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error("ছবি পড়া যায়নি।"));reader.onload=()=>{const image=new Image();image.onerror=()=>reject(new Error("ছবি খোলা যায়নি।"));image.onload=()=>{const scale=Math.min(1,420/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.round(image.width*scale);canvas.height=Math.round(image.height*scale);canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL("image/jpeg",0.55));};image.src=reader.result;};reader.readAsDataURL(file);});await updateDoc(ctx.ref,{photoURL:dataUrl,updatedAt:serverTimestamp()});await writeGroupHistory(ctx,"Group Profile Picture","Group picture changed");showStatus("Group picture updated.");}catch(e){showStatus(e.message);}finally{event.target.value="";}};
 window.changeGroupAdmin=async function(add){try{const ctx=await groupOwnerContext(),uid=document.getElementById("gs-admin-uid").value.trim();if(!uid||uid===ctx.user.uid)throw new Error("Valid member UID লিখুন।");const admins=[...(ctx.data.adminUids||[])],next=add?[...new Set([...admins,uid])]:admins.filter(x=>x!==uid);await updateDoc(ctx.ref,{adminUids:next,updatedAt:serverTimestamp()});await writeGroupHistory(ctx,"Admin Management",(add?"Added admin: ":"Removed admin: ")+uid);openGroupSetting("admins");}catch(e){showStatus(e.message);}};
 window.changeBlockedMember=async function(block){try{const ctx=await groupOwnerContext(),uid=document.getElementById("gs-block-uid").value.trim();if(!uid||uid===ctx.user.uid)throw new Error("Valid member UID লিখুন।");const list=[...(ctx.data.blockedUids||[])];if(block&&!list.includes(uid))list.push(uid);await updateDoc(ctx.ref,{blockedUids:list,updatedAt:serverTimestamp()});await writeGroupHistory(ctx,"Blocked Members",(block?"Blocked: ":"Unblocked: ")+uid);openGroupSetting("blocked");}catch(e){showStatus(e.message);}};
 window.unblockGroupMember=async function(uid){try{const ctx=await groupOwnerContext();await updateDoc(ctx.ref,{blockedUids:(ctx.data.blockedUids||[]).filter(x=>x!==uid),updatedAt:serverTimestamp()});await writeGroupHistory(ctx,"Blocked Members","Unblocked: "+uid);openGroupSetting("blocked");}catch(e){showStatus(e.message);}};
@@ -3198,7 +3309,7 @@ window.createVoiceRoom = async function() {
       createdBy: user.uid,
       adminUids: [],
       seatCount: 12,
-      photoURL: roomPhotoURL || "",
+      photoURL: roomPhotoURL,
       groupSystemVersion: 2,
       groupSystem: "LAKA_GROUP_V2",
       groupHistoryEnabled: true,
@@ -3245,6 +3356,7 @@ createdAt: serverTimestamp()
     alert("Room creation failed: " + error.message);
   }
 };
+window.closeGroupSettings=function(){const panel=document.getElementById("laka-group-settings");if(panel)panel.style.display="none";const home=document.getElementById("group-settings-home"),detail=document.getElementById("group-settings-detail");if(home)home.style.display="block";if(detail)detail.style.display="none";};
 // শুধু Room Owner-এর Settings খুলবে
 window.toggleOwnerRoomSettings = async function () {
   try {
@@ -3253,7 +3365,7 @@ window.toggleOwnerRoomSettings = async function () {
     const roomSnap=await getDoc(doc(db,"rooms",roomId));
     if(!roomSnap.exists()||roomSnap.data().createdBy!==user.uid){showStatus("Only the Group Owner can open Group Settings.");return;}
     const panel=document.getElementById("laka-group-settings");
-    if(panel)panel.style.display=panel.style.display==="none"?"block":"none";
+    if(panel){const opening=getComputedStyle(panel).display==="none";panel.style.display=opening?"flex":"none";if(opening){document.getElementById("group-settings-home").style.display="block";document.getElementById("group-settings-detail").style.display="none";}}
   }catch(error){showStatus("Group Settings: "+error.message);}
 };
 
@@ -3490,90 +3602,5 @@ window.openMeFeature=function(which){
 };
 
 </script>
-
-<style id="laka-v6-home-refresh">
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;background:#08051b;color:#fff;font-family:Arial,Helvetica,sans-serif}
-#home-screen{min-height:100dvh;background:radial-gradient(ellipse at 75% 12%,#25105a 0%,#100824 42%,#08051b 100%);padding-bottom:calc(86px + env(safe-area-inset-bottom))}
-.brand-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:17px 15px 13px;min-height:86px;background:transparent;border:0}
-.brand-logo{display:flex;align-items:center;gap:8px;font-size:35px;line-height:.88;font-weight:900;font-style:italic;color:#ffd52e;text-shadow:0 0 14px #a12aff;white-space:nowrap}.brand-logo small{display:block;font-size:13px;letter-spacing:1px;color:#fff;margin-top:6px}.brand-crown{font-size:40px;filter:drop-shadow(0 0 9px #ffcf38)}
-.brand-actions{display:flex;align-items:center;gap:8px}.lang-pill,.header-icon{height:48px;min-width:48px;border:1px solid #7924d9;border-radius:28px;background:linear-gradient(145deg,#300b70,#170b3c);color:#fff;font-weight:800}.lang-pill{padding:0 12px;font-size:15px}.header-icon{font-size:28px;position:relative}.notification-icon i{position:absolute;right:-2px;top:-5px;width:19px;height:19px;border-radius:50%;background:#f22;color:white;font-size:11px;font-style:normal;display:grid;place-items:center}
-.top-menu{position:relative;top:auto;display:flex;align-items:center;gap:7px;padding:5px 12px 13px;background:transparent;border:0}.top-menu .tab,.search-pill{min-height:44px;padding:0 13px;border:1px solid #52218f;border-radius:26px;background:#110a2b;color:#eee;font-size:14px;font-weight:700;white-space:nowrap}.top-menu .tab.active{background:linear-gradient(110deg,#a000ff,#6100d9);border-color:#b344ff;box-shadow:0 0 15px #9700ff66}.top-menu .add-room{flex:0 0 48px;width:48px;height:48px;margin-left:auto;border:0;border-radius:50%;font-size:33px;background:linear-gradient(145deg,#bd00ff,#6400d9);color:#fff;box-shadow:0 0 18px #a100ff70}.search-pill{padding:0 12px}
-#home-screen main{width:100%;max-width:650px;margin:0 auto;padding:5px 12px 110px}.search-panel{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s ease,opacity .3s ease;margin:0;background:#171326;padding:0 14px;border-radius:15px}.search-panel input{width:100%;padding:13px;margin:7px 0;border:1px solid #6c42a4;border-radius:11px;background:#0c0820;color:#fff}.search-panel h2{font-size:16px;margin:12px 0 6px}.search-panel hr{border:0;border-top:1px solid #ffffff25;margin:13px 0}.search-action{padding:10px 15px;border:0;border-radius:20px;background:linear-gradient(100deg,#a000ff,#6200d9);color:#fff;font-weight:700}
-.laka-promo-banner{min-height:135px;margin:7px 0 15px;padding:13px 10px;border:1px solid #b02cff;border-radius:20px;background:radial-gradient(circle at 15% 50%,#7117d2 0%,#24105f 47%,#090b2a 100%);box-shadow:0 0 18px #8c18ff55;display:flex;align-items:center;justify-content:space-between;gap:5px;overflow:hidden}.promo-mic,.promo-gift{flex:0 0 19%;font-size:49px;text-align:center;filter:drop-shadow(0 0 9px #c100ff)}.promo-copy{display:flex;flex:1;flex-direction:column;gap:6px;min-width:0;text-align:center}.promo-copy b{font-size:clamp(15px,4vw,22px);color:#ffdf32;font-style:italic;white-space:normal}.promo-copy strong{font-size:clamp(14px,3.8vw,19px)}.promo-copy span{font-size:12px;line-height:1.3;color:#ffe9ff;font-weight:700}
-.home-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 17px}.shortcut{min-width:0;min-height:100px;border:1px solid #ffffff30;border-radius:22px;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 5px 16px #0005}.shortcut span{font-size:37px;line-height:1.1}.shortcut b{font-size:15px}.wallet-shortcut{background:linear-gradient(145deg,#078aff,#0737d7)}.charm-shortcut{background:linear-gradient(145deg,#00c76b,#00844b)}.couple-shortcut{background:linear-gradient(145deg,#ff28a5,#b90076)}
-.home-section-heading{display:flex;align-items:baseline;justify-content:space-between;margin:12px 3px 9px}.home-section-heading h2{font-size:17px;margin:0}.home-section-heading small{font-size:10px;color:#cbb8e8}
-#dynamic-rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:8px}#dynamic-rooms .room{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;min-height:0;margin:0;padding:7px;border-radius:17px;border:1px solid #a12cff;background:linear-gradient(155deg,#211044,#0d0922);box-shadow:0 0 12px #7c22df35;overflow:hidden}#dynamic-rooms .room-photo-wrap{height:clamp(112px,34vw,155px)}#dynamic-rooms .room-title{font-size:13px}#static-rooms{display:none!important}.home-welcome-strip{display:none!important}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:1500;display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));background:rgba(9,5,28,.98);border-top:1px solid #8d35dc70;backdrop-filter:blur(12px)}nav button{display:flex;flex:1;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:#d9c9f5;font-size:11px}nav .nav-icon{display:grid;place-items:center;width:34px;height:30px;font-size:23px}nav button.active{color:#fff;text-shadow:0 0 12px #b44bff}nav button.active .nav-icon{background:linear-gradient(135deg,#a56aff,#7136d9);width:42px;height:31px;border-radius:18px;box-shadow:0 0 14px #9c5cff80}
-#voice-controls{display:none;position:fixed!important;inset:0!important;z-index:4000!important;width:100vw;height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;border:0!important;border-radius:0!important;margin:0!important;padding:calc(12px + env(safe-area-inset-top)) 12px calc(82px + env(safe-area-inset-bottom))!important;background:#100d27!important;text-align:center}#voice-controls #room-bottom-controls{position:fixed;left:0;right:0;bottom:0;z-index:4100;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:linear-gradient(135deg,#211044,#100d27,#25104a);border-top:1px solid #ffffff30}#voice-controls #room-chat-panel,#voice-controls #emoji-panel{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:4200;max-height:55dvh;overflow-y:auto}#voice-controls #seat-grid{margin:20px 0 18px;gap:13px 9px}#voice-controls .room-heading-identity{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}.current-room-avatar{width:48px;height:48px;flex:0 0 48px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:linear-gradient(145deg,#9e28ff,#32106b);border:2px solid #c66aff;box-shadow:0 0 12px #a12cff88;font-size:25px}.current-room-avatar img{width:100%;height:100%;object-fit:cover}.room-heading-text{min-width:0}.room-heading-text h2{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.room-heading-text small{display:block;margin-top:3px;color:#cdb5ec;font-size:10px}
-@media(max-width:370px){.brand-logo{font-size:29px}.brand-crown{font-size:33px}.brand-actions{gap:5px}.lang-pill{padding:0 8px}.top-menu{gap:5px;padding-left:8px;padding-right:8px}.top-menu .tab,.search-pill{font-size:12px;padding:0 9px}.shortcut{min-height:88px}.shortcut span{font-size:31px}}
-</style>
-
-
-<style id="laka-room-4x3-floating-chat">
-#voice-controls #seat-grid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(3,auto);gap:clamp(10px,3vw,18px) 7px!important;margin:16px 0 10px!important;flex:0 0 auto}
-#voice-controls .seat{min-width:0}
-#voice-controls .seat-icon{width:clamp(43px,13vw,58px);height:clamp(43px,13vw,58px)}
-#room-activity-area{position:relative;height: min(43vh,360px);min-height:190px;margin:10px 0 12px;border-radius:16px;overflow:hidden;background:linear-gradient(180deg,rgba(38,19,67,.10),rgba(15,8,34,.32));border:1px solid rgba(180,130,255,.13);display:flex;flex-direction:column}
-#room-activity-history{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:10px 9px 12px;scrollbar-width:thin;scrollbar-color:#7445a8 transparent}
-.room-activity-item{align-self:flex-start;max-width:92%;padding:7px 11px;border-radius:13px;background:rgba(44,29,70,.88);border:1px solid rgba(177,129,255,.3);color:#fff;text-align:left;font-size:13px;line-height:1.35;overflow-wrap:anywhere;animation:roomHistoryIn .35s ease both}
-.room-activity-item.mine{align-self:flex-end;background:rgba(86,43,145,.9)}
-.room-activity-item .activity-name{font-size:10px;color:#d8baff;font-weight:700;display:block;margin-bottom:2px}
-#room-floating-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:5}
-.room-floating-message{position:absolute;left:50%;bottom:8px;max-width:90%;transform:translateX(-50%);padding:7px 13px;border-radius:18px;background:rgba(91,45,151,.95);border:1px solid #c49aff;color:#fff;font-size:14px;font-weight:700;white-space:normal;text-align:center;box-shadow:0 0 15px #8b4de777;animation:roomFloatUp 4.2s ease-out forwards}
-.room-floating-message.emoji-only{font-size:35px;background:transparent;border:0;box-shadow:none}
-@keyframes roomFloatUp{0%{opacity:0;transform:translate(-50%,18px) scale(.88)}12%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-230px) scale(1.04)}}
-@keyframes roomHistoryIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-#voice-controls #room-bottom-controls{position:fixed!important;bottom:0!important}
-@media(max-height:650px){#room-activity-area{height:30vh;min-height:130px}#voice-controls #seat-grid{gap:7px 5px!important;margin:9px 0 6px!important}}
-</style>
-
-
-<script id="laka-room-floating-chat-engine">
-(function(){
- const seen=new WeakSet();
- function getText(el){return (el.innerText||el.textContent||'').trim();}
- function addActivity(source){
-  const history=document.getElementById('room-activity-history');
-  const layer=document.getElementById('room-floating-layer');
-  if(!history||!layer||!source)return;
-  const raw=getText(source); if(!raw)return;
-  const copy=document.createElement('div'); copy.className='room-activity-item'; copy.textContent=raw;
-  history.appendChild(copy); while(history.children.length>80)history.removeChild(history.firstChild);
-  history.scrollTop=history.scrollHeight;
-  const float=document.createElement('div'); float.className='room-floating-message';
-  const emojiOnly=/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+$/u.test(raw);
-  if(emojiOnly)float.classList.add('emoji-only');
-  float.textContent=raw.length>90?raw.slice(0,87)+'…':raw;
-  float.style.left=(25+Math.random()*50)+'%'; layer.appendChild(float);
-  float.addEventListener('animationend',()=>float.remove(),{once:true});
-  setTimeout(()=>float.remove(),4600);
- }
- function connect(){
-  const list=document.getElementById('room-chat-messages');
-  if(!list||list.dataset.activityObserver==='1')return;
-  list.dataset.activityObserver='1';
-  const observer=new MutationObserver(records=>{
-   for(const record of records){
-    for(const node of record.addedNodes){
-     if(node.nodeType!==1)continue;
-     if(!seen.has(node)){seen.add(node);addActivity(node);}
-    }
-   }
-  });
-  observer.observe(list,{childList:true,subtree:false});
-  list.querySelectorAll(':scope > *').forEach(node=>{if(!seen.has(node)){seen.add(node);addActivity(node);}});
- }
- const originalStart=window.startRoomMessages;
- if(typeof originalStart==='function'&&!originalStart.__lakaWrapped){
-  const wrapped=function(){const result=originalStart.apply(this,arguments);setTimeout(connect,80);return result;};
-  wrapped.__lakaWrapped=true;window.startRoomMessages=wrapped;
- }
- document.addEventListener('click',e=>{if(e.target.closest('#room-chat-send')||e.target.closest('.emoji-grid button'))setTimeout(connect,120);});
- const root=document.getElementById('voice-controls');
- if(root)new MutationObserver(connect).observe(root,{childList:true,subtree:true});
- setTimeout(connect,500);
-})();
-</script>
-
 </body>
 </html>
