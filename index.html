@@ -3063,44 +3063,87 @@ window.backToRoom = function () {
  
 window.leaveRoom = async function () {
   closeRoomMenu();
+
+  const leavingRoomId = window.currentRoomId;
+
   const memberModal = document.getElementById("group-member-profile-modal");
   if (memberModal) memberModal.style.display = "none";
+
+  // Release occupied seat
   try {
-    // নিজের দখলে থাকা সিট খালি করা
-    if (window.currentRoomId && mySeatNumber !== null) {
+    if (leavingRoomId && mySeatNumber !== null) {
       await updateSeat(mySeatNumber, "release");
     }
   } catch (error) {
     console.error("Seat release error:", error);
   }
 
-  // Seat Listener বন্ধ করা
+  // Stop listeners
   if (seatUnsubscribe) {
     seatUnsubscribe();
     seatUnsubscribe = null;
   }
 
-  // Voice Room সংযোগ বন্ধ করা
-  if (liveRoom) {
-    await liveRoom.disconnect();
+  if (roomMessagesUnsubscribe) {
+    roomMessagesUnsubscribe();
+    roomMessagesUnsubscribe = null;
+  }
+
+  // Disconnect voice
+  try {
+    if (liveRoom) await liveRoom.disconnect();
+  } catch (error) {
+    console.error("Disconnect error:", error);
+  } finally {
     liveRoom = null;
   }
 
-  // Room-এর স্থানীয় তথ্য পরিষ্কার করা
+  // Clear room information
   micEnabled = false;
   mySeatNumber = null;
   seatData = {};
+  currentRoomRole = "member";
+  currentRoomMeta = null;
+  currentRoomName = "";
   window.currentRoomId = null;
+
+  // Reset room header
+  const roomTitle = document.getElementById("current-room");
+  if (roomTitle) roomTitle.textContent = "Voice Room";
+
+  const roomIdLabel = document.getElementById("current-room-id");
+  if (roomIdLabel) roomIdLabel.textContent = "";
+
+  const roomAvatar = document.getElementById("current-room-avatar");
+  if (roomAvatar) roomAvatar.textContent = "👥";
+
+  // Remove old Room ID from URL
+  try {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("room");
+
+    window.history.replaceState(
+      {},
+      document.title,
+      cleanUrl.pathname + cleanUrl.search + cleanUrl.hash
+    );
+  } catch (error) {
+    console.warn("Could not clear room URL:", error);
+  }
+
+  window.sharedRoomOpened = false;
 
   showHomeScreen();
 
   const backButton = document.getElementById("back-to-room");
-  if (backButton) {
-    backButton.style.display = "none";
-  }
+  if (backButton) backButton.style.display = "none";
 
   showStatus("রুম ছেড়েছেন।");
 };
+
+
+
+ 
 
 
  const groupSettingLabels={name:"Change Group Name",description:"Group Description",history:"Group History",privacy:"Privacy & Password",members:"Group Members",admins:"Admin Management",blocked:"Blocked Members"};
