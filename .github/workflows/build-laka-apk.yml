@@ -4,7 +4,9 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'LAKA-Android-APK-Source.zip'
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
       - '.github/workflows/build-laka-apk.yml'
 
 permissions:
@@ -12,49 +14,30 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Native Android APK
     runs-on: ubuntu-latest
-
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
-      - name: Install Android SDK 35
-        run: |
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Unpack Android project
-        run: unzip -q LAKA-Android-APK-Source.zip -d android-project
-
-      - name: Fix Android website URL
-        run: |
-          find android-project -type f \( -name "AndroidManifest.xml" -o -name "*.java" \) -exec sed -i 's#https://sarkarmanik930-droid.github.io/laka-voice-chat/#https://lakaofficial.github.io/laka-voice-chat/#g' {} +
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Build installable APK
-        working-directory: android-project/LAKA-Android-APK-Source
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build installable native APK
         run: gradle assembleDebug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: LAKA-VOICE-CHAT-APK
-          path: android-project/LAKA-Android-APK-Source/app/build/outputs/apk/debug/app-debug.apk
+          name: LAKA-VOICE-CHAT-NATIVE-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
