@@ -3088,7 +3088,21 @@ window.join = async function (roomName, roomId) {
     joiningRoom.on(RoomEvent.TrackUnsubscribed, (track) => {
       if (track.kind === "audio") removeAudio(track);
     });
-    joiningRoom.on(RoomEvent.Disconnected, () => {
+    joiningRoom.on(RoomEvent.Disconnected, async () => {
+      if (liveRoom !== joiningRoom) return;
+
+      // Release this user's seat on unexpected LiveKit disconnects too.
+      // Keep the room ID and seat number until the Firestore transaction finishes.
+      const disconnectedRoomId = window.currentRoomId;
+      const disconnectedSeatNumber = mySeatNumber;
+      if (disconnectedRoomId && disconnectedSeatNumber !== null) {
+        try {
+          await updateSeat(disconnectedSeatNumber, "release");
+        } catch (seatError) {
+          console.warn("Could not release seat after disconnect:", seatError);
+        }
+      }
+
       if (liveRoom !== joiningRoom) return;
       if (seatUnsubscribe) { seatUnsubscribe(); seatUnsubscribe = null; }
       if (roomMessagesUnsubscribe) { roomMessagesUnsubscribe(); roomMessagesUnsubscribe = null; }
