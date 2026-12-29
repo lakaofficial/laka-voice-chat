@@ -82,23 +82,37 @@ class MainActivity : Activity() {
     }
 
     private fun googleLogin() {
-        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(getString(R.string.default_web_client_id))
-            .requestEmail().build()
-        startActivityForResult(GoogleSignIn.getClient(this, options).signInIntent, googleRequest)
+        status.text = "Google অ্যাকাউন্ট খোলা হচ্ছে..."
+        try {
+            val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(getString(R.string.default_web_client_id))
+                .requestEmail().build()
+            startActivityForResult(GoogleSignIn.getClient(this, options).signInIntent, googleRequest)
+        } catch (e: Exception) {
+            status.text = "Google চালু হয়নি: ${e.localizedMessage ?: e.javaClass.simpleName}"
+        }
     }
 
     @Deprecated("Google sign-in result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == googleRequest && resultCode == Activity.RESULT_OK) {
-            try {
-                val account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
-                val credential = GoogleAuthProvider.getCredential(account.idToken, null)
-                auth.signInWithCredential(credential).addOnCompleteListener {
-                    status.text = if (it.isSuccessful) "Google লগইন সফল" else "লগইন হয়নি: ${it.exception?.localizedMessage}"
-                }
-            } catch (e: Exception) { status.text = "Google লগইন বাতিল বা ব্যর্থ হয়েছে" }
+        if (requestCode != googleRequest) return
+        try {
+            val account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
+            val token = account.idToken
+            if (token.isNullOrBlank()) {
+                status.text = "Google ID token পাওয়া যায়নি। Firebase-এর SHA-1/OAuth সেটিংস পরীক্ষা করতে হবে।"
+                return
+            }
+            status.text = "Google যাচাই হচ্ছে..."
+            val credential = GoogleAuthProvider.getCredential(token, null)
+            auth.signInWithCredential(credential).addOnCompleteListener { task ->
+                status.text = if (task.isSuccessful) "Google লগইন সফল" else "Firebase লগইন ব্যর্থ: ${task.exception?.localizedMessage ?: "অজানা সমস্যা"}"
+            }
+        } catch (e: ApiException) {
+            status.text = "Google লগইন ব্যর্থ (কোড ${e.statusCode}): ${e.localizedMessage ?: "আবার চেষ্টা করুন"}"
+        } catch (e: Exception) {
+            status.text = "Google লগইন ব্যর্থ: ${e.localizedMessage ?: e.javaClass.simpleName}"
         }
     }
 
@@ -113,7 +127,7 @@ class MainActivity : Activity() {
             .setCallbacks(object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
                 override fun onVerificationCompleted(credential: com.google.firebase.auth.PhoneAuthCredential) {
                     auth.signInWithCredential(credential).addOnCompleteListener {
-                        status.text = if (it.isSuccessful) "ফোন লগইন সফল" else "লগইন ব্যর্থ"
+                        status.text = if (it.isSuccessful) "ফোন লগইন সফল" else "লগইন ব্যর্থ: ${it.exception?.localizedMessage}"
                     }
                 }
                 override fun onVerificationFailed(e: com.google.firebase.FirebaseException) {
@@ -136,7 +150,7 @@ class MainActivity : Activity() {
             return
         }
         auth.signInWithCredential(PhoneAuthProvider.getCredential(id, code)).addOnCompleteListener {
-            status.text = if (it.isSuccessful) "ফোন লগইন সফল" else "ভুল OTP বা লগইন ব্যর্থ"
+            status.text = if (it.isSuccessful) "ফোন লগইন সফল" else "ভুল OTP বা লগইন ব্যর্থ: ${it.exception?.localizedMessage}"
         }
     }
 }
