@@ -2880,7 +2880,19 @@ window.join = async function (roomName, roomId) {
     joiningRoom.on(RoomEvent.TrackUnsubscribed, (track) => {
       if (track.kind === "audio") removeAudio(track);
     });
-    joiningRoom.on(RoomEvent.Disconnected, () => {
+    joiningRoom.on(RoomEvent.Disconnected, async () => {
+      if (liveRoom !== joiningRoom) return;
+
+      // Release the occupied seat before clearing the current room ID.
+      const disconnectedSeatNumber = mySeatNumber;
+      if (disconnectedSeatNumber !== null && window.currentRoomId) {
+        try {
+          await updateSeat(disconnectedSeatNumber, "release");
+        } catch (seatError) {
+          console.warn("Could not release seat after disconnect:", seatError);
+        }
+      }
+
       if (liveRoom !== joiningRoom) return;
       if (seatUnsubscribe) { seatUnsubscribe(); seatUnsubscribe = null; }
       if (roomMessagesUnsubscribe) { roomMessagesUnsubscribe(); roomMessagesUnsubscribe = null; }
