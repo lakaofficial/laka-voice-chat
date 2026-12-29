@@ -1,0 +1,5 @@
+{
+  "project_info":{"project_number":"363684242832","project_id":"laka-voice-chat-4b8db","storage_bucket":"laka-voice-chat-4b8db.firebasestorage.app"},
+  "client":[{"client_info":{"mobilesdk_app_id":"1:363684242832:android:47fb57fe8e1821622f3f15","android_client_info":{"package_name":"com.laka.voicechat"}},"oauth_client":[{"client_id":"363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyBWvvpXxLMNrCEifuEggkIHIsLAdCLt9gU"}],"services":{"appinvite_service":{"other_platform_oauth_client":[{"client_id":"363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com","client_type":3}]}}}],
+  "configuration_version":"1"
+}
