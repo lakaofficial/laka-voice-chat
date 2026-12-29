@@ -1,5 +1,105 @@
 {
-  "project_info":{"project_number":"363684242832","project_id":"laka-voice-chat-4b8db","storage_bucket":"laka-voice-chat-4b8db.firebasestorage.app"},
-  "client":[{"client_info":{"mobilesdk_app_id":"1:363684242832:android:47fb57fe8e1821622f3f15","android_client_info":{"package_name":"com.laka.voicechat"}},"oauth_client":[{"client_id":"363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com","client_type":3}],"api_key":[{"current_key":"AIzaSyBWvvpXxLMNrCEifuEggkIHIsLAdCLt9gU"}],"services":{"appinvite_service":{"other_platform_oauth_client":[{"client_id":"363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com","client_type":3}]}}}],
-  "configuration_version":"1"
+  "project_info": {
+    "project_number": "363684242832",
+    "project_id": "laka-voice-chat-4b8db",
+    "storage_bucket": "laka-voice-chat-4b8db.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:363684242832:android:8e35ce5e650d56102f3f15",
+        "android_client_info": {
+          "package_name": "com.example.myapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWvvpXxLMNrCEifuEggkIHIsLAdCLt9gU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:363684242832:android:740daaa4bb3d520c2f3f15",
+        "android_client_info": {
+          "package_name": "com.example.myappff"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWvvpXxLMNrCEifuEggkIHIsLAdCLt9gU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:363684242832:android:47fb57fe8e1821622f3f15",
+        "android_client_info": {
+          "package_name": "com.laka.voicechat"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "363684242832-maceq8gqjfp5q8oqu7lqv4u1d89uce4m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.laka.voicechat",
+            "certificate_hash": "24cc730dc895c1cb2d6a343464f2febac23ed0d1"
+          }
+        },
+        {
+          "client_id": "363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWvvpXxLMNrCEifuEggkIHIsLAdCLt9gU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "363684242832-fr7r5fgnuvtd69fhicaul2qc8v4o5r42.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
 }
