@@ -29,54 +29,66 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(28, 48, 28, 24)
+            setPadding(28, 28, 28, 28)
             setBackgroundColor(dark)
         }
+        val topSpace = Space(this)
+        root.addView(topSpace, LinearLayout.LayoutParams(1, 54))
         val heading = TextView(this).apply {
             text = "LAKA VOICE CHAT"
-            textSize = 28f
+            textSize = 29f
             setTextColor(yellow)
             gravity = Gravity.CENTER
+            letterSpacing = 0.06f
         }
         root.addView(heading, LinearLayout.LayoutParams(-1, -2))
         val subtitle = TextView(this).apply {
-            text = "নিরাপদে লগইন করুন"
+            text = "বন্ধুদের সঙ্গে কথা বলুন, যুক্ত থাকুন"
             textSize = 16f
+            setTextColor(0xFFE0E0E0.toInt())
+            gravity = Gravity.CENTER
+        }
+        root.addView(subtitle, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
+        val spacer = Space(this)
+        root.addView(spacer, LinearLayout.LayoutParams(1, 52))
+        val sectionTitle = TextView(this).apply {
+            text = "লগইন করুন"
+            textSize = 20f
             setTextColor(-1)
             gravity = Gravity.CENTER
         }
-        root.addView(subtitle)
+        root.addView(sectionTitle, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         val google = Button(this).apply {
             text = "Google দিয়ে লগইন"
             setOnClickListener { googleLogin() }
         }
-        root.addView(google, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 32 })
+        root.addView(google, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         phone = EditText(this).apply {
             hint = "ফোন নম্বর (+966...)"
             setTextColor(-1); setHintTextColor(0xFFBBBBBB.toInt())
             inputType = 3
         }
-        root.addView(phone, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 22 })
+        root.addView(phone, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 18 })
         val send = Button(this).apply {
             text = "OTP পাঠাও"
             setOnClickListener { sendOtp() }
         }
-        root.addView(send, LinearLayout.LayoutParams(-1, -2))
+        root.addView(send, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         otp = EditText(this).apply {
             hint = "৬ সংখ্যার OTP"
             setTextColor(-1); setHintTextColor(0xFFBBBBBB.toInt())
             inputType = 2
         }
-        root.addView(otp, LinearLayout.LayoutParams(-1, -2))
+        root.addView(otp, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         val verify = Button(this).apply {
             text = "OTP যাচাই করে লগইন"
             setOnClickListener { verifyOtp() }
         }
-        root.addView(verify, LinearLayout.LayoutParams(-1, -2))
+        root.addView(verify, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         status = TextView(this).apply {
             setTextColor(yellow); textSize = 14f; gravity = Gravity.CENTER
         }
-        root.addView(status, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 18 })
+        root.addView(status, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 })
         setContentView(root)
         auth.currentUser?.let { status.text = "লগইন হয়েছে: ${it.phoneNumber ?: it.email ?: "Google account"}" }
     }
