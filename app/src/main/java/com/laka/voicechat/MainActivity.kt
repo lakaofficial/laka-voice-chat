@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private val googleRequest = 701
     private var roomsListener: ListenerRegistration? = null
     private var seatListener: ListenerRegistration? = null
+    private var currentScreen: String = "LOGIN"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -57,6 +58,7 @@ class MainActivity : Activity() {
     }
 
     private fun showLoginScreen() {
+        currentScreen = "LOGIN"
         val root = baseLayout()
         addHeading(root)
         root.addView(TextView(this).apply {
@@ -111,6 +113,7 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun showHomeScreen() {
+        currentScreen = "HOME"
         roomsListener?.remove()
         seatListener?.remove()
         seatListener = null
@@ -296,6 +299,7 @@ class MainActivity : Activity() {
     }
 
     private fun showRoomScreen(roomId: String, roomName: String) {
+        currentScreen = "ROOM"
         seatListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -599,6 +603,7 @@ class MainActivity : Activity() {
     }
 
     private fun showSection(section: String) {
+        currentScreen = "SECTION"
         roomsListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -774,7 +779,18 @@ class MainActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        if (auth.currentUser != null) showHomeScreen() else showLoginScreen()
+        when (currentScreen) {
+            "ROOM", "SECTION" -> showHomeScreen()
+            "HOME" -> {
+                roomsListener?.remove()
+                roomsListener = null
+                seatListener?.remove()
+                seatListener = null
+                finish()
+            }
+            "LOGIN" -> finish()
+            else -> finish()
+        }
     }
 
     private fun googleLogin() {
