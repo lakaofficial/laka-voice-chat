@@ -2,6 +2,11 @@ package com.laka.voicechat
 
 import android.app.Activity
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import java.net.URL
 import android.view.Gravity
 import android.widget.*
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -321,6 +326,7 @@ class MainActivity : Activity() {
 
         val seatGrid = GridLayout(this).apply { columnCount = 4; rowCount = 3; useDefaultMargins = false }
         val avatarViews = mutableMapOf<Int, TextView>()
+        val imageViews = mutableMapOf<Int, ImageView>()
         val uidViews = mutableMapOf<Int, TextView>()
         val nameViews = mutableMapOf<Int, TextView>()
         (1..12).forEach { number ->
@@ -361,7 +367,20 @@ class MainActivity : Activity() {
                     } else false
                 }
             }
-            seatColumn.addView(avatar, LinearLayout.LayoutParams(dp(52), dp(52)))
+            val avatarFrame = FrameLayout(this)
+            val profileImage = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                clipToOutline = true
+                visibility = View.GONE
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(0xFF30204F.toInt())
+                }
+            }
+            avatarFrame.addView(profileImage, FrameLayout.LayoutParams(-1, -1))
+            avatar.background = null
+            avatarFrame.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+            seatColumn.addView(avatarFrame, LinearLayout.LayoutParams(dp(52), dp(52)))
             val uidLabel = TextView(this).apply {
                 text = if (number == 1) "HOST" else "Seat $number"
                 textSize = 9f
@@ -380,6 +399,7 @@ class MainActivity : Activity() {
             }
             seatColumn.addView(nameLabel, LinearLayout.LayoutParams(-1, dp(14)))
             avatarViews[number] = avatar
+            imageViews[number] = profileImage
             uidViews[number] = uidLabel
             nameViews[number] = nameLabel
             val cell = GridLayout.LayoutParams(
@@ -418,8 +438,10 @@ class MainActivity : Activity() {
                     val occupantUid = doc.getString("occupiedBy").orEmpty()
                     val occupantName = doc.getString("occupantName").orEmpty()
                     val publicUid = doc.getString("occupantPublicUid").orEmpty()
+                    val photoUrl = doc.getString("occupantPhotoURL").orEmpty()
                     val locked = doc.getBoolean("locked") == true
                     val avatar = avatarViews[number] ?: return@forEach
+                    val profileImage = imageViews[number] ?: return@forEach
                     avatar.tag = occupantUid
                     val uidLabel = uidViews[number] ?: return@forEach
                     val nameLabel = nameViews[number] ?: return@forEach
@@ -428,6 +450,13 @@ class MainActivity : Activity() {
                         occupantUid.isNotBlank() -> occupantName.firstOrNull()?.uppercase() ?: "U"
                         number == 1 -> "♛"
                         else -> "+"
+                    }
+                    if (!locked && occupantUid.isNotBlank() && photoUrl.isNotBlank()) {
+                        loadSeatPhoto(profileImage, avatar, photoUrl)
+                    } else {
+                        profileImage.tag = null
+                        profileImage.setImageDrawable(null)
+                        profileImage.visibility = View.GONE
                     }
                     uidLabel.text = publicUid
                     uidLabel.tag = publicUid
@@ -438,7 +467,7 @@ class MainActivity : Activity() {
                         number == 1 -> "Host"
                         else -> "Empty"
                     }
-                    avatar.background = android.graphics.drawable.GradientDrawable().apply {
+                    profileImage.background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setColor(when {
                             locked -> 0xFF48404F.toInt()
@@ -457,6 +486,41 @@ class MainActivity : Activity() {
             }
     }
 
+
+    private fun loadSeatPhoto(imageView: ImageView, placeholder: TextView, photoUrl: String) {
+        if (imageView.tag == photoUrl && imageView.drawable != null) {
+            placeholder.text = ""
+            imageView.visibility = View.VISIBLE
+            return
+        }
+        val fallbackText = placeholder.text.toString()
+        imageView.tag = photoUrl
+        imageView.setImageDrawable(null)
+        imageView.visibility = View.GONE
+        Thread {
+            val bitmap = try {
+                URL(photoUrl).openConnection().apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }.getInputStream().use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) {
+                null
+            }
+            runOnUiThread {
+                if (imageView.tag == photoUrl) {
+                    if (bitmap != null) {
+                        imageView.setImageBitmap(bitmap)
+                        imageView.visibility = View.VISIBLE
+                        placeholder.text = ""
+                    } else {
+                        imageView.visibility = View.GONE
+                        placeholder.text = fallbackText
+                    }
+                }
+            }
+        }.start()
+    }
+
     private fun toggleRoomSeat(roomId: String, seatNumber: Int) {
         val current = auth.currentUser
         if (current == null) {
@@ -469,6 +533,9 @@ class MainActivity : Activity() {
                 val publicUid = profile.getString("publicUid").orEmpty()
                 val displayName = profile.getString("name")?.takeIf { it.isNotBlank() }
                     ?: current.displayName?.takeIf { it.isNotBlank() } ?: "LAKA User"
+                val photoUrl = profile.getString("photoURL")?.takeIf { it.isNotBlank() }
+                    ?: profile.getString("photoUrl")?.takeIf { it.isNotBlank() }
+                    ?: current.photoUrl?.toString().orEmpty()
                 val seats = db.collection("rooms").document(roomId).collection("seats")
                 val refs = (1..12).map { seats.document(it.toString()) }
                 db.runTransaction { transaction ->
@@ -483,20 +550,21 @@ class MainActivity : Activity() {
                     if (targetOccupant == current.uid) {
                         transaction.set(refs[targetIndex], mapOf(
                             "seatNumber" to seatNumber, "occupiedBy" to "", "occupantName" to "",
-                            "occupantPublicUid" to "", "locked" to (target.getBoolean("locked") == true)
+                            "occupantPublicUid" to "", "occupantPhotoURL" to "", "locked" to (target.getBoolean("locked") == true)
                         ), com.google.firebase.firestore.SetOptions.merge())
                     } else {
                         snapshots.forEachIndexed { index, snapshot ->
                             if (snapshot.getString("occupiedBy") == current.uid) {
                                 transaction.set(refs[index], mapOf(
                                     "seatNumber" to (index + 1), "occupiedBy" to "", "occupantName" to "",
-                                    "occupantPublicUid" to "", "locked" to (snapshot.getBoolean("locked") == true)
+                                    "occupantPublicUid" to "", "occupantPhotoURL" to "", "locked" to (snapshot.getBoolean("locked") == true)
                                 ), com.google.firebase.firestore.SetOptions.merge())
                             }
                         }
                         transaction.set(refs[targetIndex], mapOf(
                             "seatNumber" to seatNumber, "occupiedBy" to current.uid,
-                            "occupantName" to displayName, "occupantPublicUid" to publicUid, "locked" to false
+                            "occupantName" to displayName, "occupantPublicUid" to publicUid,
+                            "occupantPhotoURL" to photoUrl, "locked" to false
                         ), com.google.firebase.firestore.SetOptions.merge())
                     }
                     null
