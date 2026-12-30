@@ -2,6 +2,8 @@ package com.laka.voicechat
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.graphics.BitmapFactory
 import android.view.View
 import android.widget.FrameLayout
@@ -18,6 +20,8 @@ import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.Timestamp
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
@@ -33,6 +37,24 @@ class MainActivity : Activity() {
     private var seatListener: ListenerRegistration? = null
     private var currentScreen: String = "LOGIN"
     private var currentRoomId: String? = null
+    private val seatHeartbeatHandler = Handler(Looper.getMainLooper())
+    private val seatHeartbeatIntervalMs = 30_000L
+    private val staleSeatTimeoutMs = 120_000L
+    private val seatHeartbeat = object : Runnable {
+        override fun run() {
+            val roomId = currentRoomId
+            val uid = auth.currentUser?.uid
+            if (currentScreen == "ROOM" && roomId != null && uid != null) {
+                val seats = FirebaseFirestore.getInstance().collection("rooms").document(roomId).collection("seats")
+                seats.whereEqualTo("occupiedBy", uid).get().addOnSuccessListener { snapshot ->
+                    snapshot.documents.forEach { doc ->
+                        doc.reference.update("lastActiveAt", FieldValue.serverTimestamp())
+                    }
+                }
+                seatHeartbeatHandler.postDelayed(this, seatHeartbeatIntervalMs)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -114,6 +136,7 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun showHomeScreen() {
+        stopSeatHeartbeat()
         if (currentScreen == "ROOM") currentRoomId?.let { clearMyRoomSeats(it) }
         currentRoomId = null
         currentScreen = "HOME"
@@ -302,7 +325,53 @@ class MainActivity : Activity() {
     }
 
     private fun prepareRoomEntry(roomId: String, roomName: String) {
-        clearMyRoomSeats(roomId) { showRoomScreen(roomId, roomName) }
+        clearMyRoomSeats(roomId) {
+            clearStaleRoomSeats(roomId) { showRoomScreen(roomId, roomName) }
+        }
+    }
+
+    private fun clearStaleRoomSeats(roomId: String, onComplete: () -> Unit) {
+        val seats = FirebaseFirestore.getInstance().collection("rooms").document(roomId).collection("seats")
+        seats.get().addOnSuccessListener { snapshot ->
+            val now = System.currentTimeMillis()
+            val stale = snapshot.documents.filter { doc ->
+                val uid = doc.getString("occupiedBy").orEmpty()
+                if (uid.isBlank()) return@filter false
+                val lastActive = doc.getTimestamp("lastActiveAt")
+                lastActive == null || now - lastActive.toDate().time > staleSeatTimeoutMs
+            }
+            if (stale.isEmpty()) {
+                onComplete()
+                return@addOnSuccessListener
+            }
+            val batch = FirebaseFirestore.getInstance().batch()
+            stale.forEach { doc ->
+                batch.set(doc.reference, mapOf(
+                    "occupiedBy" to "",
+                    "occupantName" to "",
+                    "occupantPublicUid" to "",
+                    "occupantPhotoURL" to "",
+                    "lastActiveAt" to FieldValue.delete()
+                ), com.google.firebase.firestore.SetOptions.merge())
+            }
+            batch.commit().addOnSuccessListener { onComplete() }
+                .addOnFailureListener { error ->
+                    Toast.makeText(this, "Could not clear inactive seats: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                    onComplete()
+                }
+        }.addOnFailureListener { error ->
+            Toast.makeText(this, "Could not check inactive seats: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+            onComplete()
+        }
+    }
+
+    private fun startSeatHeartbeat() {
+        stopSeatHeartbeat()
+        seatHeartbeatHandler.post(seatHeartbeat)
+    }
+
+    private fun stopSeatHeartbeat() {
+        seatHeartbeatHandler.removeCallbacks(seatHeartbeat)
     }
 
     private fun clearMyRoomSeats(roomId: String, onComplete: (() -> Unit)? = null) {
@@ -339,6 +408,7 @@ class MainActivity : Activity() {
     private fun showRoomScreen(roomId: String, roomName: String) {
         currentScreen = "ROOM"
         currentRoomId = roomId
+        startSeatHeartbeat()
         seatListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -612,21 +682,21 @@ class MainActivity : Activity() {
                     if (targetOccupant == current.uid) {
                         transaction.set(refs[targetIndex], mapOf(
                             "seatNumber" to seatNumber, "occupiedBy" to "", "occupantName" to "",
-                            "occupantPublicUid" to "", "occupantPhotoURL" to "", "locked" to (target.getBoolean("locked") == true)
+                            "occupantPublicUid" to "", "occupantPhotoURL" to "", "lastActiveAt" to FieldValue.delete(), "locked" to (target.getBoolean("locked") == true)
                         ), com.google.firebase.firestore.SetOptions.merge())
                     } else {
                         snapshots.forEachIndexed { index, snapshot ->
                             if (snapshot.getString("occupiedBy") == current.uid) {
                                 transaction.set(refs[index], mapOf(
                                     "seatNumber" to (index + 1), "occupiedBy" to "", "occupantName" to "",
-                                    "occupantPublicUid" to "", "occupantPhotoURL" to "", "locked" to (snapshot.getBoolean("locked") == true)
+                                    "occupantPublicUid" to "", "occupantPhotoURL" to "", "lastActiveAt" to FieldValue.delete(), "locked" to (snapshot.getBoolean("locked") == true)
                                 ), com.google.firebase.firestore.SetOptions.merge())
                             }
                         }
                         transaction.set(refs[targetIndex], mapOf(
                             "seatNumber" to seatNumber, "occupiedBy" to current.uid,
                             "occupantName" to displayName, "occupantPublicUid" to publicUid,
-                            "occupantPhotoURL" to photoUrl, "locked" to false
+                            "occupantPhotoURL" to photoUrl, "lastActiveAt" to FieldValue.serverTimestamp(), "locked" to false
                         ), com.google.firebase.firestore.SetOptions.merge())
                     }
                     null
@@ -817,6 +887,16 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    override fun onPause() {
+        stopSeatHeartbeat()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (currentScreen == "ROOM" && currentRoomId != null) startSeatHeartbeat()
+    }
+
     override fun onBackPressed() {
         when (currentScreen) {
             "ROOM", "SECTION" -> showHomeScreen()
@@ -825,6 +905,7 @@ class MainActivity : Activity() {
                 roomsListener = null
                 seatListener?.remove()
                 seatListener = null
+                stopSeatHeartbeat()
                 finish()
             }
             "LOGIN" -> finish()
