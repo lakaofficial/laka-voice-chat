@@ -125,9 +125,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(Button(this).apply {
             text = "Search"
-            setOnClickListener {
-                Toast.makeText(this@MainActivity, "People and room search are coming next.", Toast.LENGTH_SHORT).show()
-            }
+            setOnClickListener { showSection("Search") }
         })
         page.addView(header)
 
@@ -140,7 +138,11 @@ class MainActivity : Activity() {
             tabs.addView(Button(this).apply {
                 text = label
                 setOnClickListener {
-                    if (label == "+") Toast.makeText(this@MainActivity, "Room creation is the next feature being added.", Toast.LENGTH_SHORT).show()
+                    when (label) {
+                        "Popular" -> showHomeScreen()
+                        "Following" -> showSection("Following")
+                        "+" -> showSection("Create Room")
+                    }
                 }
             }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
         }
@@ -179,9 +181,7 @@ class MainActivity : Activity() {
                     setColor(listOf(0xFF38216C.toInt(), 0xFF087C50.toInt(), 0xFF76265F.toInt())[index])
                     cornerRadius = dp(14).toFloat()
                 }
-                setOnClickListener {
-                    Toast.makeText(this@MainActivity, "$label feature is not connected yet.", Toast.LENGTH_SHORT).show()
-                }
+                setOnClickListener { showSection(label.substringAfter('\n').trim()) }
             }, LinearLayout.LayoutParams(0, dp(92), 1f).apply {
                 marginEnd = if (index < 2) dp(8) else 0
             })
@@ -221,9 +221,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setTextColor(if (item.endsWith("Home")) yellow else 0xFFD9C9F5.toInt())
                 setPadding(dp(2), dp(6), dp(2), dp(6))
-                setOnClickListener {
-                    if (!item.endsWith("Home")) Toast.makeText(this@MainActivity, "$item page is being added.", Toast.LENGTH_SHORT).show()
-                }
+                setOnClickListener { showSection(item.substringAfter('\n').trim()) }
             }, LinearLayout.LayoutParams(0, dp(54), 1f))
         }
 
@@ -273,7 +271,7 @@ class MainActivity : Activity() {
                         card.addView(Button(this).apply {
                             text = "Join"
                             setOnClickListener {
-                                Toast.makeText(this@MainActivity, "Native voice room connection is not ready yet.", Toast.LENGTH_SHORT).show()
+                                showSection("Room: $roomName")
                             }
                         })
                         rooms.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
@@ -282,6 +280,163 @@ class MainActivity : Activity() {
                     }
                 }
             }
+    }
+
+    private fun showSection(section: String) {
+        roomsListener?.remove()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            setBackgroundColor(0xFF0B071C.toInt())
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(this).apply {
+            text = section
+            textSize = 24f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(yellow)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(Button(this).apply {
+            text = "Home"
+            setOnClickListener { showHomeScreen() }
+        })
+        root.addView(header)
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(24), 0, 0)
+        }
+        when {
+            section == "Me" -> {
+                val current = auth.currentUser
+                body.addView(TextView(this).apply {
+                    text = "My Profile"
+                    textSize = 20f
+                    setTextColor(-1)
+                })
+                body.addView(TextView(this).apply {
+                    text = "Name: ${current?.displayName ?: "LAKA User"}\nEmail: ${current?.email ?: "Not available"}\nAccount: ${if (current != null) "Signed in with Google/Firebase" else "Not signed in"}"
+                    textSize = 15f
+                    setTextColor(0xFFD9C9F5.toInt())
+                    setPadding(0, dp(12), 0, dp(18))
+                })
+                body.addView(Button(this).apply {
+                    text = "Sign Out"
+                    setOnClickListener {
+                        auth.signOut()
+                        GoogleSignIn.getClient(this@MainActivity, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                        showLoginScreen()
+                    }
+                })
+            }
+            section == "Discover" || section == "Search" -> {
+                body.addView(TextView(this).apply {
+                    text = if (section == "Search") "Search people or rooms" else "Discover"
+                    textSize = 19f
+                    setTextColor(-1)
+                })
+                val query = EditText(this).apply {
+                    hint = "Enter name, Public UID or Room ID"
+                    setTextColor(-1)
+                    setHintTextColor(0xFFB9A9D5.toInt())
+                }
+                body.addView(query, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+                body.addView(Button(this).apply {
+                    text = "Search"
+                    setOnClickListener {
+                        val value = query.text.toString().trim()
+                        Toast.makeText(this@MainActivity,
+                            if (value.isEmpty()) "Enter a name, UID or Room ID." else "Search service is not connected yet.",
+                            Toast.LENGTH_LONG).show()
+                    }
+                })
+            }
+            section == "Event" -> {
+                body.addView(TextView(this).apply {
+                    text = "LAKA SPECIAL EVENTS\n\nDiscover Exciting Events\nJoin the fun with LAKA Community!"
+                    textSize = 19f
+                    setTextColor(-1)
+                    setPadding(dp(16), dp(22), dp(16), dp(22))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(0xFF38216C.toInt())
+                        cornerRadius = dp(16).toFloat()
+                    }
+                })
+                body.addView(TextView(this).apply {
+                    text = "Events will appear here when they are published."
+                    textSize = 14f
+                    setTextColor(0xFFD9C9F5.toInt())
+                    setPadding(0, dp(18), 0, 0)
+                })
+            }
+            section == "Messages" -> {
+                body.addView(TextView(this).apply {
+                    text = "Messages"
+                    textSize = 20f
+                    setTextColor(-1)
+                })
+                body.addView(TextView(this).apply {
+                    text = "Your conversations will appear here when chat is connected."
+                    textSize = 14f
+                    setTextColor(0xFFD9C9F5.toInt())
+                    setPadding(0, dp(12), 0, 0)
+                })
+            }
+            section == "Following" -> {
+                body.addView(TextView(this).apply {
+                    text = "Following Rooms"
+                    textSize = 20f
+                    setTextColor(-1)
+                })
+                body.addView(TextView(this).apply {
+                    text = "Rooms from people you follow will appear here."
+                    setTextColor(0xFFD9C9F5.toInt())
+                    setPadding(0, dp(12), 0, 0)
+                })
+            }
+            section == "Create Room" -> {
+                body.addView(TextView(this).apply {
+                    text = "Create Voice Room"
+                    textSize = 20f
+                    setTextColor(-1)
+                })
+                body.addView(TextView(this).apply {
+                    text = "Room creation is not connected in this Android build yet."
+                    textSize = 14f
+                    setTextColor(0xFFD9C9F5.toInt())
+                    setPadding(0, dp(12), 0, 0)
+                })
+            }
+            section.startsWith("Room:") -> {
+                body.addView(TextView(this).apply {
+                    text = section
+                    textSize = 20f
+                    setTextColor(-1)
+                })
+                body.addView(TextView(this).apply {
+                    text = "Voice connection is not available in this build yet. LiveKit room joining still needs to be implemented."
+                    textSize = 14f
+                    setTextColor(0xFFFFD2A8.toInt())
+                    setPadding(0, dp(12), 0, 0)
+                })
+            }
+            else -> {
+                body.addView(TextView(this).apply {
+                    text = section
+                    textSize = 20f
+                    setTextColor(-1)
+                })
+                body.addView(TextView(this).apply {
+                    text = "This section is being prepared."
+                    setTextColor(0xFFD9C9F5.toInt())
+                    setPadding(0, dp(12), 0, 0)
+                })
+            }
+        }
+        root.addView(body)
+        setContentView(root)
     }
 
     private fun googleLogin() {
