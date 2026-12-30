@@ -573,35 +573,46 @@ class MainActivity : Activity() {
                 setOnClickListener { action() }
             }, LinearLayout.LayoutParams(0, dp(52), 1f))
         }
-        addDockItem("🎙\\nMic", "Microphone") {
+        addDockItem("🎙", "Microphone") {
             Toast.makeText(this, "Voice service is not connected yet.", Toast.LENGTH_LONG).show()
         }
-        addDockItem("✉\\nMessage", "Message") {
-            val input = EditText(this).apply {
-                hint = "Write a message"
-                setTextColor(0xFF211536.toInt())
-                minLines = 1
-                maxLines = 4
+        val messageInput = EditText(this).apply {
+            hint = "Write a message..."
+            textSize = 13f
+            singleLine = true
+            setTextColor(-1)
+            setHintTextColor(0xFFB9A9D5.toInt())
+            setPadding(dp(10), 0, dp(10), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF2A203D.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFF604780.toInt())
             }
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Room Message")
-                .setView(input)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Send") { _, _ ->
-                    if (input.text.toString().trim().isNotEmpty()) {
-                        Toast.makeText(this, "Room chat is not connected yet.", Toast.LENGTH_LONG).show()
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                    if (text.toString().trim().isNotEmpty()) {
+                        Toast.makeText(this@MainActivity, "Room chat is not connected yet.", Toast.LENGTH_LONG).show()
                     }
-                }.show()
+                    true
+                } else false
+            }
         }
-        addDockItem("☺\\nEmoji", "Emoji") {
+        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+            marginStart = dp(5)
+            marginEnd = dp(4)
+        })
+        addDockItem("☺", "Emoji Box") {
             val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
             android.app.AlertDialog.Builder(this)
                 .setTitle("Choose an Emoji")
                 .setItems(emojiChoices) { _, which ->
-                    Toast.makeText(this, "Emoji " + emojiChoices[which] + " — room chat is not connected yet.", Toast.LENGTH_SHORT).show()
+                    val startPos = messageInput.selectionStart.coerceAtLeast(0)
+                    messageInput.text.insert(startPos, emojiChoices[which])
+                    messageInput.requestFocus()
                 }.show()
         }
-        addDockItem("🎁\\nGift", "Gift Box") {
+        addDockItem("🎁", "Gift Box") {
             val gifts = arrayOf("Rose", "Heart", "Star", "Diamond")
             android.app.AlertDialog.Builder(this)
                 .setTitle("Gift Box")
@@ -609,7 +620,7 @@ class MainActivity : Activity() {
                     Toast.makeText(this, gifts[which] + " gift feature is not connected yet.", Toast.LENGTH_LONG).show()
                 }.show()
         }
-        addDockItem("⋯\\nMore", "More Menu") {
+        addDockItem("⋯", "More Menu") {
             android.app.AlertDialog.Builder(this)
                 .setTitle("Room Menu")
                 .setItems(arrayOf("Room Info", "Leave Room")) { _, which ->
