@@ -11,6 +11,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
@@ -22,6 +24,7 @@ class MainActivity : Activity() {
     private val yellow = 0xFFFFD400.toInt()
     private val dark = 0xFF151515.toInt()
     private val googleRequest = 701
+    private var roomsListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,50 +102,186 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
     private fun showHomeScreen() {
+        roomsListener?.remove()
         val user = auth.currentUser
-        val root = baseLayout()
-        addHeading(root)
-        root.addView(Space(this), LinearLayout.LayoutParams(1, 34))
-        root.addView(TextView(this).apply {
-            text = "Welcome!"
-            textSize = 26f
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFF0B071C.toInt())
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(10))
+        }
+        header.addView(TextView(this).apply {
+            text = "LAKA"
+            textSize = 30f
+            setTypeface(null, android.graphics.Typeface.BOLD_ITALIC)
             setTextColor(yellow)
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2))
-        root.addView(TextView(this).apply {
-            text = user?.displayName?.takeIf { it.isNotBlank() }
-                ?: user?.phoneNumber
-                ?: "LAKA Member"
-            textSize = 16f
-            setTextColor(-1)
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
-        root.addView(Space(this), LinearLayout.LayoutParams(1, 28))
-        root.addView(TextView(this).apply {
-            text = "You are signed in successfully."
-            textSize = 17f
-            setTextColor(0xFFE0E0E0.toInt())
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2))
-        root.addView(TextView(this).apply {
-            text = "Voice rooms and chat features are not yet available in this build."
-            textSize = 14f
-            setTextColor(0xFFBBBBBB.toInt())
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 18 })
-        root.addView(Button(this).apply {
-            text = "Sign out"
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(Button(this).apply {
+            text = "Search"
             setOnClickListener {
-                auth.signOut()
-                GoogleSignIn.getClient(this@MainActivity,
-                    GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
-                ).signOut().addOnCompleteListener {
-                    showLoginScreen()
+                Toast.makeText(this@MainActivity, "People and room search are coming next.", Toast.LENGTH_SHORT).show()
+            }
+        })
+        page.addView(header)
+
+        val tabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), 0, dp(8), dp(8))
+        }
+        listOf("Popular", "Following", "+").forEach { label ->
+            tabs.addView(Button(this).apply {
+                text = label
+                setOnClickListener {
+                    if (label == "+") Toast.makeText(this@MainActivity, "Room creation is the next feature being added.", Toast.LENGTH_SHORT).show()
+                }
+            }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { marginEnd = dp(5) })
+        }
+        page.addView(tabs)
+
+        val scroll = ScrollView(this)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(8), dp(14), dp(90))
+        }
+        scroll.addView(content)
+        content.addView(TextView(this).apply {
+            text = "LAKA SPECIAL EVENTS\nDiscover Exciting Events\nJoin the fun with LAKA Community!"
+            textSize = 19f
+            setTextColor(-1)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF6514A8.toInt(), 0xFF24104F.toInt())
+            ).apply { cornerRadius = dp(18).toFloat() }
+        }, LinearLayout.LayoutParams(-1, dp(142)).apply { bottomMargin = dp(14) })
+
+        val shortcuts = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf("💎\nWallet", "🎁\nCharm", "💑\nCouple").forEachIndexed { index, label ->
+            shortcuts.addView(TextView(this).apply {
+                text = label
+                textSize = 17f
+                gravity = Gravity.CENTER
+                setTextColor(-1)
+                setPadding(dp(5), dp(18), dp(5), dp(18))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(listOf(0xFF38216C.toInt(), 0xFF087C50.toInt(), 0xFF76265F.toInt())[index])
+                    cornerRadius = dp(14).toFloat()
+                }
+                setOnClickListener {
+                    Toast.makeText(this@MainActivity, "$label feature is not connected yet.", Toast.LENGTH_SHORT).show()
+                }
+            }, LinearLayout.LayoutParams(0, dp(92), 1f).apply {
+                marginEnd = if (index < 2) dp(8) else 0
+            })
+        }
+        content.addView(shortcuts)
+        content.addView(TextView(this).apply {
+            text = "Popular Voice Rooms"
+            textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(-1)
+        }, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(22)
+            bottomMargin = dp(10)
+        })
+
+        val rooms = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(rooms)
+        val empty = TextView(this).apply {
+            text = "Loading voice rooms..."
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFCCBDE8.toInt())
+            setPadding(dp(12), dp(22), dp(12), dp(22))
+        }
+        rooms.addView(empty)
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            setBackgroundColor(0xFF100A27.toInt())
+        }
+        listOf("⌂\nHome", "⌕\nDiscover", "✦\nEvent", "✉\nMessages", "◉\nMe").forEach { item ->
+            bottom.addView(TextView(this).apply {
+                text = item
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(if (item.endsWith("Home")) yellow else 0xFFD9C9F5.toInt())
+                setPadding(dp(2), dp(6), dp(2), dp(6))
+                setOnClickListener {
+                    if (!item.endsWith("Home")) Toast.makeText(this@MainActivity, "$item page is being added.", Toast.LENGTH_SHORT).show()
+                }
+            }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }
+
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(bottom)
+        setContentView(page)
+
+        roomsListener = FirebaseFirestore.getInstance().collection("rooms")
+            .whereEqualTo("isOpen", true)
+            .addSnapshotListener { snapshot, error ->
+                rooms.removeAllViews()
+                if (error != null) {
+                    rooms.addView(TextView(this).apply {
+                        text = "Could not load rooms. Check your connection or Firestore permissions."
+                        setTextColor(0xFFFFB4AB.toInt())
+                        setPadding(dp(10), dp(16), dp(10), dp(16))
+                    })
+                    return@addSnapshotListener
+                }
+                val documents = snapshot?.documents.orEmpty()
+                if (documents.isEmpty()) {
+                    rooms.addView(TextView(this).apply {
+                        text = "No voice rooms yet."
+                        textSize = 14f
+                        gravity = Gravity.CENTER
+                        setTextColor(0xFFCCBDE8.toInt())
+                        setPadding(dp(12), dp(22), dp(12), dp(22))
+                    })
+                } else {
+                    documents.forEach { document ->
+                        val roomName = document.getString("name")?.takeIf { it.isNotBlank() } ?: "Voice Room"
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(12), dp(12), dp(12), dp(12))
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                setColor(0xFF21163D.toInt())
+                                cornerRadius = dp(14).toFloat()
+                                setStroke(dp(1), 0xFF7136A8.toInt())
+                            }
+                        }
+                        card.addView(TextView(this).apply {
+                            text = "🎙  $roomName"
+                            textSize = 15f
+                            setTextColor(-1)
+                        }, LinearLayout.LayoutParams(0, -2, 1f))
+                        card.addView(Button(this).apply {
+                            text = "Join"
+                            setOnClickListener {
+                                Toast.makeText(this@MainActivity, "Native voice room connection is not ready yet.", Toast.LENGTH_SHORT).show()
+                            }
+                        })
+                        rooms.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                            bottomMargin = dp(10)
+                        })
+                    }
                 }
             }
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 32 })
-        setContentView(root)
     }
 
     private fun googleLogin() {
