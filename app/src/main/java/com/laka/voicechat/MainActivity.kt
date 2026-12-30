@@ -349,8 +349,12 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     val occupant = tag as? String
                     if (!occupant.isNullOrBlank()) {
+                        val label = nameViews[number]
+                        val shownName = label?.tag as? String ?: "User"
+                        val showingName = label?.contentDescription == "showing-name"
+                        label?.text = if (showingName) number.toString() else shownName
+                        label?.contentDescription = if (showingName) "showing-number" else "showing-name"
                         val shownUid = uidViews[number]?.tag as? String
-                        val shownName = nameViews[number]?.text?.toString().orEmpty()
                         android.app.AlertDialog.Builder(this@MainActivity)
                             .setTitle(shownName.ifBlank { "User Profile" })
                             .setMessage("Public UID: ${shownUid?.takeIf { it.isNotBlank() } ?: "Not assigned"}")
@@ -367,7 +371,14 @@ class MainActivity : Activity() {
                     } else false
                 }
             }
-            val avatarFrame = FrameLayout(this)
+            val avatarFrame = FrameLayout(this).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(0xFF211536.toInt())
+                    setStroke(dp(2), if (number == 1) 0xFFFFD400.toInt() else 0xFF9A69D5.toInt())
+                }
+                setPadding(dp(2), dp(2), dp(2), dp(2))
+            }
             val profileImage = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 clipToOutline = true
@@ -382,7 +393,7 @@ class MainActivity : Activity() {
             avatarFrame.addView(avatar, FrameLayout.LayoutParams(-1, -1))
             seatColumn.addView(avatarFrame, LinearLayout.LayoutParams(dp(52), dp(52)))
             val uidLabel = TextView(this).apply {
-                text = if (number == 1) "HOST" else "Seat $number"
+                text = number.toString()
                 textSize = 9f
                 gravity = Gravity.CENTER
                 setTextColor(0xFFFFD76A.toInt())
@@ -391,13 +402,15 @@ class MainActivity : Activity() {
             uidLabel.visibility = android.view.View.GONE
             seatColumn.addView(uidLabel, LinearLayout.LayoutParams(-1, 0))
             val nameLabel = TextView(this).apply {
-                text = "Empty"
+                text = number.toString()
                 textSize = 9f
                 gravity = Gravity.CENTER
                 setTextColor(0xFFCCBDE8.toInt())
                 maxLines = 1
+                tag = "Empty"
+                contentDescription = "showing-number"
             }
-            seatColumn.addView(nameLabel, LinearLayout.LayoutParams(-1, dp(14)))
+            seatColumn.addView(nameLabel, LinearLayout.LayoutParams(-1, dp(18)))
             avatarViews[number] = avatar
             imageViews[number] = profileImage
             uidViews[number] = uidLabel
@@ -467,12 +480,12 @@ class MainActivity : Activity() {
                     uidLabel.text = publicUid
                     uidLabel.tag = publicUid
                     uidLabel.visibility = android.view.View.GONE
+                    nameLabel.tag = occupantName.ifBlank { "User" }
                     nameLabel.text = when {
                         locked -> "Locked"
-                        occupantUid.isNotBlank() -> occupantName.ifBlank { "User" }
-                        number == 1 -> "Host"
-                        else -> "Empty"
+                        else -> number.toString()
                     }
+                    nameLabel.contentDescription = "showing-number"
                     avatar.background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setColor(if (!locked && occupantUid.isNotBlank() && photoUrl.isNotBlank()) 0x00000000 else when {
