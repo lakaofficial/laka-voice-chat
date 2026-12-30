@@ -330,9 +330,40 @@ class MainActivity : Activity() {
     }
 
     private fun prepareRoomEntry(roomId: String, roomName: String) {
-        clearMyRoomSeats(roomId) {
+        // Clear any seat this account still owns in another room before entering.
+        clearAllMyRoomSeats {
             clearStaleRoomSeats(roomId) { showRoomScreen(roomId, roomName) }
         }
+    }
+
+    private fun clearAllMyRoomSeats(onComplete: () -> Unit) {
+        val uid = auth.currentUser?.uid ?: run { onComplete(); return }
+        val db = FirebaseFirestore.getInstance()
+        db.collectionGroup("seats").whereEqualTo("occupiedBy", uid).get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.isEmpty) {
+                    onComplete()
+                    return@addOnSuccessListener
+                }
+                val batch = db.batch()
+                snapshot.documents.forEach { doc ->
+                    batch.set(doc.reference, mapOf(
+                        "occupiedBy" to "",
+                        "occupantName" to "",
+                        "occupantPublicUid" to "",
+                        "occupantPhotoURL" to "",
+                        "lastActiveAt" to FieldValue.delete()
+                    ), com.google.firebase.firestore.SetOptions.merge())
+                }
+                batch.commit()
+                    .addOnSuccessListener { onComplete() }
+                    .addOnFailureListener { error ->
+                        Toast.makeText(this, "Could not leave your previous room seat: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+            }
+            .addOnFailureListener { error ->
+                Toast.makeText(this, "Could not check your other room seats: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun clearStaleRoomSeats(roomId: String, onComplete: () -> Unit) {
@@ -411,6 +442,7 @@ class MainActivity : Activity() {
     }
 
     private fun showRoomScreen(roomId: String, roomName: String) {
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         currentScreen = "ROOM"
         currentRoomId = roomId
         startSeatHeartbeat()
@@ -568,13 +600,13 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }
         chatScroll.addView(chatMessages)
-        root.addView(chatScroll, LinearLayout.LayoutParams(-1, dp(112)).apply {
+        // Chat expands to fill all available space above the fixed message dock.
+        root.addView(chatScroll, LinearLayout.LayoutParams(-1, 0, 1f).apply {
             topMargin = dp(4)
             bottomMargin = dp(4)
         })
 
-        // This dock exists only on the room screen. Home replaces this entire view.
-        root.addView(Space(this), LinearLayout.LayoutParams(1, 0, 1f))
+        // This dock exists only on the room screen. It moves above the keyboard while typing.
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
