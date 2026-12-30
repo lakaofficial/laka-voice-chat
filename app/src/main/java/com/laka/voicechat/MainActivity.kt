@@ -172,7 +172,7 @@ class MainActivity : Activity() {
             val credential = GoogleAuthProvider.getCredential(token, null)
             auth.signInWithCredential(credential).addOnCompleteListener { task ->
                 if (task.isSuccessful) showHomeScreen()
-                else status.text = "Firebase sign-in failed: ${task.exception?.localizedMessage ?: "অজানা সমস্যা"}"
+                else status.text = "Firebase sign-in failed: ${task.exception?.localizedMessage ?: "Unknown error"}"
             }
         } catch (e: ApiException) {
             status.text = "Google sign-in failed (code ${e.statusCode}): ${e.localizedMessage ?: "Please try again"}"
@@ -217,7 +217,7 @@ class MainActivity : Activity() {
         }
         auth.signInWithCredential(PhoneAuthProvider.getCredential(id, code)).addOnCompleteListener {
             if (it.isSuccessful) showHomeScreen()
-            else status.text = "ভুল OTP বা Sign-in failed: ${it.exception?.localizedMessage}"
+            else status.text = "Invalid code or sign-in failed: ${it.exception?.localizedMessage}"
         }
     }
 }
