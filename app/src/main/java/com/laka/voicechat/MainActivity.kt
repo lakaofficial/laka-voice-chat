@@ -330,10 +330,10 @@ class MainActivity : Activity() {
     }
 
     private fun prepareRoomEntry(roomId: String, roomName: String) {
-        // Clear any seat this account still owns in another room before entering.
-        clearAllMyRoomSeats {
-            clearStaleRoomSeats(roomId) { showRoomScreen(roomId, roomName) }
-        }
+        // Enter the selected room without making entry depend on optional seat-cleanup reads.
+        // Seat cleanup is best-effort and must never block opening a room.
+        showRoomScreen(roomId, roomName)
+        clearAllMyRoomSeats { }
     }
 
     private fun clearAllMyRoomSeats(onComplete: () -> Unit) {
