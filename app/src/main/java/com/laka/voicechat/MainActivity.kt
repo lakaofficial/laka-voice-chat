@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private val googleRequest = 701
     private var roomsListener: ListenerRegistration? = null
     private var seatListener: ListenerRegistration? = null
+    private var roomMessagesListener: ListenerRegistration? = null
     private var currentScreen: String = "LOGIN"
     private var currentRoomId: String? = null
     private val seatHeartbeatHandler = Handler(Looper.getMainLooper())
@@ -143,6 +144,8 @@ class MainActivity : Activity() {
         roomsListener?.remove()
         seatListener?.remove()
         seatListener = null
+        roomMessagesListener?.remove()
+        roomMessagesListener = null
         val user = auth.currentUser
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -295,6 +298,8 @@ class MainActivity : Activity() {
         roomsListener?.remove()
         seatListener?.remove()
         seatListener = null
+        roomMessagesListener?.remove()
+        roomMessagesListener = null
         FirebaseFirestore.getInstance().collection("rooms").document(roomId).get()
             .addOnSuccessListener { snap ->
                 if (!snap.exists() || snap.getBoolean("isOpen") != true) {
@@ -410,6 +415,7 @@ class MainActivity : Activity() {
         currentRoomId = roomId
         startSeatHeartbeat()
         seatListener?.remove()
+        roomMessagesListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(30), dp(16), dp(16))
@@ -516,14 +522,14 @@ class MainActivity : Activity() {
             seatColumn.addView(uidLabel, LinearLayout.LayoutParams(-1, 0))
             val nameLabel = TextView(this).apply {
                 text = number.toString()
-                textSize = 9f
+                textSize = 10f
                 gravity = Gravity.CENTER
                 setTextColor(0xFFCCBDE8.toInt())
                 maxLines = 1
                 tag = "Empty"
                 contentDescription = "showing-number"
             }
-            seatColumn.addView(nameLabel, LinearLayout.LayoutParams(-1, dp(18)))
+            seatColumn.addView(nameLabel, LinearLayout.LayoutParams(-1, dp(24)))
             avatarViews[number] = avatar
             imageViews[number] = profileImage
             uidViews[number] = uidLabel
@@ -550,6 +556,23 @@ class MainActivity : Activity() {
         }
         root.addView(seatHint)
 
+        val chatScroll = ScrollView(this).apply {
+            isFillViewport = false
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF120D20.toInt())
+                cornerRadius = dp(12).toFloat()
+            }
+        }
+        val chatMessages = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+        }
+        chatScroll.addView(chatMessages)
+        root.addView(chatScroll, LinearLayout.LayoutParams(-1, dp(112)).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(4)
+        })
+
         // This dock exists only on the room screen. Home replaces this entire view.
         root.addView(Space(this), LinearLayout.LayoutParams(1, 0, 1f))
         val dock = LinearLayout(this).apply {
@@ -566,12 +589,12 @@ class MainActivity : Activity() {
             dock.addView(TextView(this).apply {
                 text = label
                 contentDescription = description
-                textSize = 12f
+                textSize = 21f
                 gravity = Gravity.CENTER
                 setTextColor(-1)
-                setPadding(dp(1), dp(9), dp(1), dp(9))
+                setPadding(dp(2), dp(8), dp(2), dp(8))
                 setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0, dp(52), 1f))
+            }, LinearLayout.LayoutParams(dp(42), dp(56)))
         }
         addDockItem("🎙", "Microphone") {
             Toast.makeText(this, "Voice service is not connected yet.", Toast.LENGTH_LONG).show()
@@ -591,17 +614,20 @@ class MainActivity : Activity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
-                    if (text.toString().trim().isNotEmpty()) {
-                        Toast.makeText(this@MainActivity, "Room chat is not connected yet.", Toast.LENGTH_LONG).show()
-                    }
+                    sendRoomMessage(roomId, text.toString(), this@MainActivity)
+                    text.clear()
                     true
                 } else false
             }
         }
-        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
             marginStart = dp(5)
             marginEnd = dp(4)
         })
+        addDockItem("➤", "Send Message") {
+            sendRoomMessage(roomId, messageInput.text.toString(), this)
+            messageInput.text.clear()
+        }
         addDockItem("☺", "Emoji Box") {
             val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
             android.app.AlertDialog.Builder(this)
@@ -638,6 +664,34 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
         setContentView(root)
+
+        roomMessagesListener = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+            .collection("messages")
+            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.ASCENDING)
+            .limitToLast(60)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    chatMessages.removeAllViews()
+                    chatMessages.addView(TextView(this).apply {
+                        text = "Chat unavailable. Check Firestore message permissions."
+                        textSize = 11f
+                        setTextColor(0xFFFFB4AB.toInt())
+                    })
+                    return@addSnapshotListener
+                }
+                chatMessages.removeAllViews()
+                snapshot?.documents.orEmpty().forEach { message ->
+                    val sender = message.getString("senderName")?.takeIf { it.isNotBlank() } ?: "User"
+                    val body = message.getString("text").orEmpty()
+                    if (body.isNotBlank()) chatMessages.addView(TextView(this).apply {
+                        text = "$sender: $body"
+                        textSize = 13f
+                        setTextColor(0xFFF1E9FF.toInt())
+                        setPadding(dp(2), dp(4), dp(2), dp(4))
+                    })
+                }
+                chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+            }
 
         seatListener = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
             .collection("seats").addSnapshotListener { snapshot, error ->
@@ -677,9 +731,10 @@ class MainActivity : Activity() {
                     nameLabel.tag = occupantName.ifBlank { "User" }
                     nameLabel.text = when {
                         locked -> "Locked"
+                        occupantUid.isNotBlank() -> occupantName.ifBlank { "User" }
                         else -> number.toString()
                     }
-                    nameLabel.contentDescription = "showing-number"
+                    nameLabel.contentDescription = if (occupantUid.isNotBlank()) "showing-name" else "showing-number"
                     avatar.background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
                         setColor(if (!locked && occupantUid.isNotBlank() && photoUrl.isNotBlank()) 0x00000000 else when {
@@ -789,6 +844,37 @@ class MainActivity : Activity() {
             }
             .addOnFailureListener { failure ->
                 Toast.makeText(this, "Could not load your profile: " + (failure.localizedMessage ?: "Unknown error"), Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun sendRoomMessage(roomId: String, rawText: String, input: EditText? = null) {
+        val message = rawText.trim()
+        if (message.isEmpty()) return
+        val current = auth.currentUser ?: run {
+            Toast.makeText(this, "Please sign in first.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val db = FirebaseFirestore.getInstance()
+        db.collection("users").document(current.uid).get()
+            .addOnSuccessListener { profile ->
+                val senderName = profile.getString("name")?.takeIf { it.isNotBlank() }
+                    ?: current.displayName?.takeIf { it.isNotBlank() } ?: "LAKA User"
+                val senderPublicUid = profile.getString("publicUid").orEmpty()
+                val payload = hashMapOf<String, Any>(
+                    "senderUid" to current.uid,
+                    "senderName" to senderName,
+                    "senderPublicUid" to senderPublicUid,
+                    "text" to message,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                db.collection("rooms").document(roomId).collection("messages")
+                    .add(payload)
+                    .addOnFailureListener { error ->
+                        Toast.makeText(this, "Message not sent: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+            }
+            .addOnFailureListener { error ->
+                Toast.makeText(this, "Could not load your profile: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
             }
     }
 
