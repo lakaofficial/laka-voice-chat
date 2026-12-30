@@ -115,7 +115,7 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(10))
+            setPadding(dp(16), dp(28), dp(16), dp(10))
         }
         header.addView(TextView(this).apply {
             text = "LAKA"
@@ -132,7 +132,7 @@ class MainActivity : Activity() {
         val tabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), 0, dp(8), dp(8))
+            setPadding(dp(8), dp(6), dp(8), dp(8))
         }
         listOf("Popular", "Following", "+").forEach { label ->
             tabs.addView(Button(this).apply {
@@ -292,15 +292,25 @@ class MainActivity : Activity() {
         header.addView(Button(this).apply { text = "Leave"; setOnClickListener { showHomeScreen() } })
         root.addView(header)
         root.addView(TextView(this).apply { text = "Room ID: $roomId"; textSize = 12f; setTextColor(0xFFCCBDE8.toInt()); setPadding(0, dp(4), 0, dp(12)) })
-        val seats = GridLayout(this).apply { columnCount = 4; rowCount = 3 }
-        (1..12).forEach { number ->
+        // Three columns by four rows, ordered down each column.
+        val seats = GridLayout(this).apply { columnCount = 3; rowCount = 4 }
+        listOf(1, 5, 9, 2, 6, 10, 3, 7, 11, 4, 8, 12).forEach { number ->
             val seat = TextView(this).apply {
                 text = if (number == 1) "HOST\\n♛" else "$number\\nEmpty"
-                textSize = 14f; gravity = Gravity.CENTER; setTextColor(-1)
-                background = android.graphics.drawable.GradientDrawable().apply { setColor(if (number == 1) 0xFF75521A.toInt() else 0xFF21163D.toInt()); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0xFF7136A8.toInt()) }
-                layoutParams = GridLayout.LayoutParams().apply { width = 0; height = dp(86); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); setMargins(dp(4), dp(4), dp(4), dp(4)) }
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(-1)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (number == 1) 0xFF75521A.toInt() else 0xFF21163D.toInt())
+                    cornerRadius = dp(11).toFloat()
+                    setStroke(dp(1), if (number == 1) 0xFFFFD400.toInt() else 0xFF7136A8.toInt())
+                }
             }
-            seats.addView(seat)
+            val cell = GridLayout.LayoutParams(
+                GridLayout.spec(GridLayout.UNDEFINED, 1f),
+                GridLayout.spec(GridLayout.UNDEFINED, 1f)
+            ).apply { width = 0; height = dp(64); setMargins(dp(3), dp(3), dp(3), dp(3)) }
+            seats.addView(seat, cell)
         }
         root.addView(seats)
         root.addView(TextView(this).apply { text = "Live voice and room controls will connect in the next Android build."; textSize = 13f; setTextColor(0xFFFFD2A8.toInt()); setPadding(0, dp(16), 0, dp(8)) })
@@ -459,8 +469,32 @@ class MainActivity : Activity() {
                 })
             }
         }
-        root.addView(body)
+        root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            setBackgroundColor(0xFF100A27.toInt())
+        }
+        listOf("⌂\\nHome", "⌕\\nDiscover", "✦\\nEvent", "✉\\nMessages", "◉\\nMe").forEach { item ->
+            bottom.addView(TextView(this).apply {
+                text = item
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(if (item.endsWith(section)) yellow else 0xFFD9C9F5.toInt())
+                setPadding(dp(2), dp(6), dp(2), dp(6))
+                setOnClickListener {
+                    val destination = item.substringAfter('\\n').trim()
+                    if (destination == "Home") showHomeScreen() else showSection(destination)
+                }
+            }, LinearLayout.LayoutParams(0, dp(54), 1f))
+        }
+        root.addView(bottom)
         setContentView(root)
+    }
+
+    override fun onBackPressed() {
+        if (auth.currentUser != null) showHomeScreen() else showLoginScreen()
     }
 
     private fun googleLogin() {
