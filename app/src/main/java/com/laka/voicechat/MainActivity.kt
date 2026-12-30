@@ -659,10 +659,29 @@ class MainActivity : Activity() {
             marginStart = dp(5)
             marginEnd = dp(4)
         })
-        addDockItem("➤", "Send Message") {
-            sendRoomMessage(roomId, messageInput.text.toString())
-            messageInput.text.clear()
+        val sendButton = TextView(this).apply {
+            text = "Send"
+            contentDescription = "Send Message"
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setTextColor(-1)
+            setPadding(dp(10), 0, dp(10), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF7136A8.toInt())
+                cornerRadius = dp(14).toFloat()
+            }
+            setOnClickListener {
+                val message = messageInput.text.toString().trim()
+                if (message.isNotEmpty()) {
+                    sendRoomMessage(roomId, message)
+                    messageInput.text.clear()
+                }
+            }
         }
+        dock.addView(sendButton, LinearLayout.LayoutParams(dp(58), dp(46)).apply {
+            marginEnd = dp(3)
+        })
         addDockItem("☺", "Emoji Box") {
             val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
             android.app.AlertDialog.Builder(this)
