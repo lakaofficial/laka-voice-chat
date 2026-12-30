@@ -340,7 +340,26 @@ class MainActivity : Activity() {
                     setStroke(dp(1), if (number == 1) 0xFFFFD400.toInt() else 0xFF8B5CC2.toInt())
                 }
                 contentDescription = "Seat $number"
-                setOnClickListener { toggleRoomSeat(roomId, number) }
+                setOnClickListener {
+                    val occupant = tag as? String
+                    if (!occupant.isNullOrBlank()) {
+                        val shownUid = uidViews[number]?.tag as? String
+                        val shownName = nameViews[number]?.text?.toString().orEmpty()
+                        android.app.AlertDialog.Builder(this@MainActivity)
+                            .setTitle(shownName.ifBlank { "User Profile" })
+                            .setMessage("Public UID: ${shownUid?.takeIf { it.isNotBlank() } ?: "Not assigned"}")
+                            .setPositiveButton("Close", null)
+                            .show()
+                    } else {
+                        toggleRoomSeat(roomId, number)
+                    }
+                }
+                setOnLongClickListener {
+                    if ((tag as? String) == auth.currentUser?.uid) {
+                        toggleRoomSeat(roomId, number)
+                        true
+                    } else false
+                }
             }
             seatColumn.addView(avatar, LinearLayout.LayoutParams(dp(52), dp(52)))
             val uidLabel = TextView(this).apply {
@@ -350,7 +369,8 @@ class MainActivity : Activity() {
                 setTextColor(0xFFFFD76A.toInt())
                 maxLines = 1
             }
-            seatColumn.addView(uidLabel, LinearLayout.LayoutParams(-1, dp(14)))
+            uidLabel.visibility = android.view.View.GONE
+            seatColumn.addView(uidLabel, LinearLayout.LayoutParams(-1, 0))
             val nameLabel = TextView(this).apply {
                 text = "Empty"
                 textSize = 9f
@@ -400,6 +420,7 @@ class MainActivity : Activity() {
                     val publicUid = doc.getString("occupantPublicUid").orEmpty()
                     val locked = doc.getBoolean("locked") == true
                     val avatar = avatarViews[number] ?: return@forEach
+                    avatar.tag = occupantUid
                     val uidLabel = uidViews[number] ?: return@forEach
                     val nameLabel = nameViews[number] ?: return@forEach
                     avatar.text = when {
@@ -408,15 +429,13 @@ class MainActivity : Activity() {
                         number == 1 -> "♛"
                         else -> "+"
                     }
-                    uidLabel.text = when {
-                        locked -> "LOCKED"
-                        occupantUid.isNotBlank() -> publicUid.ifBlank { "ID pending" }
-                        number == 1 -> "HOST"
-                        else -> "Seat $number"
-                    }
+                    uidLabel.text = publicUid
+                    uidLabel.tag = publicUid
+                    uidLabel.visibility = android.view.View.GONE
                     nameLabel.text = when {
-                        locked -> "Unavailable"
+                        locked -> "Locked"
                         occupantUid.isNotBlank() -> occupantName.ifBlank { "User" }
+                        number == 1 -> "Host"
                         else -> "Empty"
                     }
                     avatar.background = android.graphics.drawable.GradientDrawable().apply {
