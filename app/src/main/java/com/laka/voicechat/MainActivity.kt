@@ -829,56 +829,55 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Please sign in first.", Toast.LENGTH_SHORT).show()
             return
         }
-        FirebaseFirestore.getInstance().collection("rooms").document(roomId).get()
-            .addOnSuccessListener { room ->
-                val ownerUid = room.getString("ownerUid").orEmpty()
-                    .ifBlank { room.getString("createdBy").orEmpty() }
-                val adminUids = (room.get("adminUids") as? List<*>)?.filterIsInstance<String>().orEmpty()
-                val canManage = current.uid == ownerUid || adminUids.contains(current.uid)
+        val roomRef = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+        roomRef.get().addOnSuccessListener { room ->
+            val ownerUid = room.getString("ownerUid").orEmpty()
+                .ifBlank { room.getString("createdBy").orEmpty() }
+            val adminUids = (room.get("adminUids") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            val canManage = current.uid == ownerUid || adminUids.contains(current.uid)
+
+            // Any signed-in user can take an empty, unlocked regular seat with one tap.
+            // Only the owner/admin sees the lock controls; the Host Seat stays restricted.
+            if (seatNumber == 1) {
                 if (canManage) {
-                    if (seatNumber == 1) {
-                        android.app.AlertDialog.Builder(this)
-                            .setTitle("Host Seat")
-                            .setItems(arrayOf("On Mic")) { _, _ -> toggleRoomSeat(roomId, seatNumber) }
-                            .setNegativeButton("Cancel", null)
-                            .show()
-                    } else {
-                        val seatRef = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
-                            .collection("seats").document(seatNumber.toString())
-                        seatRef.get().addOnSuccessListener { seat ->
-                            val locked = seat.getBoolean("locked") == true
-                            val occupiedBy = seat.getString("occupiedBy").orEmpty()
-                            val options = if (occupiedBy.isNotBlank() && occupiedBy != current.uid) {
-                                arrayOf("On Mic")
-                            } else {
-                                arrayOf("On Mic", if (locked) "Unlock Seat" else "Seat Lock")
-                            }
-                            android.app.AlertDialog.Builder(this)
-                                .setTitle("Seat $seatNumber")
-                                .setItems(options) { _, which ->
-                                    if (options[which] == "On Mic") {
-                                        toggleRoomSeat(roomId, seatNumber)
-                                    } else {
-                                        setRoomSeatLock(roomId, seatNumber, !locked)
-                                    }
-                                }
-                                .setNegativeButton("Cancel", null)
-                                .show()
-                        }.addOnFailureListener {
-                            Toast.makeText(this, "Could not load seat.", Toast.LENGTH_SHORT).show()
+                    toggleRoomSeat(roomId, seatNumber)
+                } else {
+                    Toast.makeText(this, "The Host Seat is reserved for the Group Owner or Admin.", Toast.LENGTH_LONG).show()
+                }
+                return@addOnSuccessListener
+            }
+
+            if (!canManage) {
+                toggleRoomSeat(roomId, seatNumber)
+                return@addOnSuccessListener
+            }
+
+            val seatRef = roomRef.collection("seats").document(seatNumber.toString())
+            seatRef.get().addOnSuccessListener { seat ->
+                val locked = seat.getBoolean("locked") == true
+                val occupiedBy = seat.getString("occupiedBy").orEmpty()
+                if (occupiedBy.isNotBlank() && occupiedBy != current.uid) {
+                    Toast.makeText(this, "This seat is already occupied.", Toast.LENGTH_SHORT).show()
+                    return@addOnSuccessListener
+                }
+                val options = if (locked) arrayOf("Unlock Seat") else arrayOf("Sit on Seat", "Lock Seat")
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Seat $seatNumber")
+                    .setItems(options) { _, which ->
+                        when (options[which]) {
+                            "Sit on Seat" -> toggleRoomSeat(roomId, seatNumber)
+                            "Lock Seat" -> setRoomSeatLock(roomId, seatNumber, true)
+                            "Unlock Seat" -> setRoomSeatLock(roomId, seatNumber, false)
                         }
                     }
-                } else {
-                    if (seatNumber == 1) {
-                        Toast.makeText(this, "Only the Group Owner or Admin can use the Host Seat.", Toast.LENGTH_LONG).show()
-                    } else {
-                        toggleRoomSeat(roomId, seatNumber)
-                    }
-                }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            }.addOnFailureListener {
+                Toast.makeText(this, "Could not load seat.", Toast.LENGTH_SHORT).show()
             }
-            .addOnFailureListener {
-                Toast.makeText(this, "Could not check room permissions.", Toast.LENGTH_LONG).show()
-            }
+        }.addOnFailureListener {
+            Toast.makeText(this, "Could not check room permissions.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun setRoomSeatLock(roomId: String, seatNumber: Int, shouldLock: Boolean) {
@@ -935,9 +934,18 @@ class MainActivity : Activity() {
                 val photoUrl = profile.getString("photoURL")?.takeIf { it.isNotBlank() }
                     ?: profile.getString("photoUrl")?.takeIf { it.isNotBlank() }
                     ?: current.photoUrl?.toString().orEmpty()
-                val seats = db.collection("rooms").document(roomId).collection("seats")
+                val roomRef = db.collection("rooms").document(roomId)
+                val seats = roomRef.collection("seats")
                 val refs = (1..12).map { seats.document(it.toString()) }
                 db.runTransaction { transaction ->
+                    val room = transaction.get(roomRef)
+                    val ownerUid = room.getString("ownerUid").orEmpty()
+                        .ifBlank { room.getString("createdBy").orEmpty() }
+                    val adminUids = (room.get("adminUids") as? List<*>)?.filterIsInstance<String>().orEmpty()
+                    val canUseHostSeat = current.uid == ownerUid || adminUids.contains(current.uid)
+                    if (seatNumber == 1 && !canUseHostSeat) {
+                        throw IllegalStateException("The Host Seat is reserved for the Group Owner or Admin.")
+                    }
                     val snapshots = refs.map { ref -> transaction.get(ref) }
                     val targetIndex = seatNumber - 1
                     val target = snapshots[targetIndex]
