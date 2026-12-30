@@ -625,7 +625,7 @@ class MainActivity : Activity() {
             marginEnd = dp(4)
         })
         addDockItem("➤", "Send Message") {
-            sendRoomMessage(roomId, messageInput.text.toString(), this)
+            sendRoomMessage(roomId, messageInput.text.toString())
             messageInput.text.clear()
         }
         addDockItem("☺", "Emoji Box") {
