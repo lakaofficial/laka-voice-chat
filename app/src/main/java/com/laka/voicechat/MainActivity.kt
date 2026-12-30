@@ -467,9 +467,9 @@ class MainActivity : Activity() {
                         number == 1 -> "Host"
                         else -> "Empty"
                     }
-                    profileImage.background = android.graphics.drawable.GradientDrawable().apply {
+                    avatar.background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
-                        setColor(when {
+                        setColor(if (!locked && occupantUid.isNotBlank() && photoUrl.isNotBlank()) 0x00000000 else when {
                             locked -> 0xFF48404F.toInt()
                             occupantUid.isNotBlank() -> 0xFF315B53.toInt()
                             number == 1 -> 0xFF75521A.toInt()
