@@ -614,7 +614,7 @@ class MainActivity : Activity() {
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
-                    sendRoomMessage(roomId, text.toString(), this@MainActivity)
+                    sendRoomMessage(roomId, text.toString())
                     text.clear()
                     true
                 } else false
@@ -847,7 +847,7 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun sendRoomMessage(roomId: String, rawText: String, input: EditText? = null) {
+    private fun sendRoomMessage(roomId: String, rawText: String) {
         val message = rawText.trim()
         if (message.isEmpty()) return
         val current = auth.currentUser ?: run {
