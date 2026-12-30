@@ -51,43 +51,43 @@ class MainActivity : Activity() {
         val root = baseLayout()
         addHeading(root)
         root.addView(TextView(this).apply {
-            text = "বন্ধুদের সঙ্গে কথা বলুন, যুক্ত থাকুন"
+            text = "Talk, connect, and stay close to your friends"
             textSize = 16f
             setTextColor(0xFFE0E0E0.toInt())
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         root.addView(Space(this), LinearLayout.LayoutParams(1, 42))
         root.addView(TextView(this).apply {
-            text = "লগইন করুন"
+            text = "Sign in"
             textSize = 20f
             setTextColor(-1)
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 14 })
         val google = Button(this).apply {
-            text = "Google দিয়ে লগইন"
+            text = "Continue with Google"
             setOnClickListener { googleLogin() }
         }
         root.addView(google, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         phone = EditText(this).apply {
-            hint = "ফোন নম্বর (+966...)"
+            hint = "Phone number (e.g. +966...)"
             setTextColor(-1)
             setHintTextColor(0xFFBBBBBB.toInt())
             inputType = 3
         }
         root.addView(phone, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 18 })
         root.addView(Button(this).apply {
-            text = "OTP পাঠাও"
+            text = "Send OTP"
             setOnClickListener { sendOtp() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         otp = EditText(this).apply {
-            hint = "৬ সংখ্যার OTP"
+            hint = "6-digit verification code"
             setTextColor(-1)
             setHintTextColor(0xFFBBBBBB.toInt())
             inputType = 2
         }
         root.addView(otp, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         root.addView(Button(this).apply {
-            text = "OTP যাচাই করে লগইন"
+            text = "Verify code and sign in"
             setOnClickListener { verifyOtp() }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8 })
         status = TextView(this).apply {
@@ -105,35 +105,34 @@ class MainActivity : Activity() {
         addHeading(root)
         root.addView(Space(this), LinearLayout.LayoutParams(1, 34))
         root.addView(TextView(this).apply {
-            text = "স্বাগতম!"
+            text = "Welcome!"
             textSize = 26f
             setTextColor(yellow)
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(this).apply {
             text = user?.displayName?.takeIf { it.isNotBlank() }
-                ?: user?.email
                 ?: user?.phoneNumber
-                ?: "LAKA ব্যবহারকারী"
+                ?: "LAKA Member"
             textSize = 16f
             setTextColor(-1)
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 12 })
         root.addView(Space(this), LinearLayout.LayoutParams(1, 28))
         root.addView(TextView(this).apply {
-            text = "আপনি সফলভাবে লগইন করেছেন।"
+            text = "You are signed in successfully."
             textSize = 17f
             setTextColor(0xFFE0E0E0.toInt())
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2))
         root.addView(TextView(this).apply {
-            text = "ভয়েস রুম ও চ্যাট ফিচার পরবর্তী আপডেটে যোগ করা হবে।"
+            text = "Voice rooms and chat features are not yet available in this build."
             textSize = 14f
             setTextColor(0xFFBBBBBB.toInt())
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 18 })
         root.addView(Button(this).apply {
-            text = "লগআউট"
+            text = "Sign out"
             setOnClickListener {
                 auth.signOut()
                 GoogleSignIn.getClient(this@MainActivity,
@@ -147,14 +146,14 @@ class MainActivity : Activity() {
     }
 
     private fun googleLogin() {
-        status.text = "Google অ্যাকাউন্ট খোলা হচ্ছে..."
+        status.text = "Opening Google sign-in..."
         try {
             val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
                 .requestIdToken(getString(R.string.default_web_client_id))
                 .requestEmail().build()
             startActivityForResult(GoogleSignIn.getClient(this, options).signInIntent, googleRequest)
         } catch (e: Exception) {
-            status.text = "Google চালু হয়নি: ${e.localizedMessage ?: e.javaClass.simpleName}"
+            status.text = "Could not start Google sign-in: ${e.localizedMessage ?: e.javaClass.simpleName}"
         }
     }
 
@@ -166,26 +165,26 @@ class MainActivity : Activity() {
             val account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
             val token = account.idToken
             if (token.isNullOrBlank()) {
-                status.text = "Google ID token পাওয়া যায়নি। Firebase SHA-1/OAuth সেটিংস পরীক্ষা করুন।"
+                status.text = "Google ID token was not returned. Check Firebase SHA-1 and OAuth settings."
                 return
             }
-            status.text = "Google যাচাই হচ্ছে..."
+            status.text = "Verifying Google account..."
             val credential = GoogleAuthProvider.getCredential(token, null)
             auth.signInWithCredential(credential).addOnCompleteListener { task ->
                 if (task.isSuccessful) showHomeScreen()
-                else status.text = "Firebase লগইন ব্যর্থ: ${task.exception?.localizedMessage ?: "অজানা সমস্যা"}"
+                else status.text = "Firebase sign-in failed: ${task.exception?.localizedMessage ?: "অজানা সমস্যা"}"
             }
         } catch (e: ApiException) {
-            status.text = "Google লগইন ব্যর্থ (কোড ${e.statusCode}): ${e.localizedMessage ?: "আবার চেষ্টা করুন"}"
+            status.text = "Google sign-in failed (code ${e.statusCode}): ${e.localizedMessage ?: "Please try again"}"
         } catch (e: Exception) {
-            status.text = "Google লগইন ব্যর্থ: ${e.localizedMessage ?: e.javaClass.simpleName}"
+            status.text = "Google sign-in failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
         }
     }
 
     private fun sendOtp() {
         val number = phone.text.toString().trim()
         if (!number.startsWith("+") || number.length < 8) {
-            status.text = "দেশের কোডসহ নম্বর লিখুন, যেমন +966..."
+            status.text = "Enter a valid phone number with country code, e.g. +966..."
             return
         }
         val options = PhoneAuthOptions.newBuilder(auth).setPhoneNumber(number)
@@ -194,31 +193,31 @@ class MainActivity : Activity() {
                 override fun onVerificationCompleted(credential: com.google.firebase.auth.PhoneAuthCredential) {
                     auth.signInWithCredential(credential).addOnCompleteListener {
                         if (it.isSuccessful) showHomeScreen()
-                        else status.text = "লগইন ব্যর্থ: ${it.exception?.localizedMessage}"
+                        else status.text = "Sign-in failed: ${it.exception?.localizedMessage}"
                     }
                 }
                 override fun onVerificationFailed(e: com.google.firebase.FirebaseException) {
-                    status.text = "OTP পাঠানো যায়নি: ${e.localizedMessage}"
+                    status.text = "Could not send verification code: ${e.localizedMessage}"
                 }
                 override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
                     verificationId = id
-                    status.text = "OTP পাঠানো হয়েছে"
+                    status.text = "Verification code sent"
                 }
             }).build()
         PhoneAuthProvider.verifyPhoneNumber(options)
-        status.text = "OTP পাঠানোর অনুরোধ করা হয়েছে..."
+        status.text = "Requesting verification code..."
     }
 
     private fun verifyOtp() {
         val id = verificationId
         val code = otp.text.toString().trim()
         if (id == null || code.length != 6) {
-            status.text = "আগে OTP নিন, তারপর ৬ সংখ্যার কোড লিখুন"
+            status.text = "Request a code first, then enter the 6-digit code"
             return
         }
         auth.signInWithCredential(PhoneAuthProvider.getCredential(id, code)).addOnCompleteListener {
             if (it.isSuccessful) showHomeScreen()
-            else status.text = "ভুল OTP বা লগইন ব্যর্থ: ${it.exception?.localizedMessage}"
+            else status.text = "ভুল OTP বা Sign-in failed: ${it.exception?.localizedMessage}"
         }
     }
 }
