@@ -312,7 +312,6 @@ class MainActivity : Activity() {
             setOnClickListener { showHomeScreen() }
         })
         root.addView(header)
-
         root.addView(TextView(this).apply {
             text = "Room ID: $roomId"
             textSize = 12f
@@ -320,43 +319,56 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, dp(22))
         })
 
-        val seatGrid = GridLayout(this).apply {
-            columnCount = 4
-            rowCount = 3
-            useDefaultMargins = false
-            alignmentMode = GridLayout.ALIGN_BOUNDS
-        }
-        val seatViews = mutableMapOf<Int, TextView>()
+        val seatGrid = GridLayout(this).apply { columnCount = 4; rowCount = 3; useDefaultMargins = false }
+        val avatarViews = mutableMapOf<Int, TextView>()
+        val uidViews = mutableMapOf<Int, TextView>()
+        val nameViews = mutableMapOf<Int, TextView>()
         (1..12).forEach { number ->
-            val seat = TextView(this).apply {
-                text = if (number == 1) "HOST" else number.toString()
-                textSize = 11f
+            val seatColumn = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(1), dp(3), dp(1), dp(5))
+            }
+            val avatar = TextView(this).apply {
+                text = if (number == 1) "♛" else "+"
+                textSize = 20f
                 gravity = Gravity.CENTER
                 setTextColor(-1)
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(if (number == 1) 0xFF75521A.toInt() else 0xFF21163D.toInt())
-                    setStroke(dp(1), if (number == 1) 0xFFFFD400.toInt() else 0xFF7136A8.toInt())
+                    setColor(if (number == 1) 0xFF75521A.toInt() else 0xFF30204F.toInt())
+                    setStroke(dp(1), if (number == 1) 0xFFFFD400.toInt() else 0xFF8B5CC2.toInt())
                 }
                 contentDescription = "Seat $number"
                 setOnClickListener { toggleRoomSeat(roomId, number) }
             }
-            seatViews[number] = seat
+            seatColumn.addView(avatar, LinearLayout.LayoutParams(dp(52), dp(52)))
+            val uidLabel = TextView(this).apply {
+                text = if (number == 1) "HOST" else "Seat $number"
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFD76A.toInt())
+                maxLines = 1
+            }
+            seatColumn.addView(uidLabel, LinearLayout.LayoutParams(-1, dp(14)))
+            val nameLabel = TextView(this).apply {
+                text = "Empty"
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFCCBDE8.toInt())
+                maxLines = 1
+            }
+            seatColumn.addView(nameLabel, LinearLayout.LayoutParams(-1, dp(14)))
+            avatarViews[number] = avatar
+            uidViews[number] = uidLabel
+            nameViews[number] = nameLabel
             val cell = GridLayout.LayoutParams(
                 GridLayout.spec(GridLayout.UNDEFINED, 1f),
                 GridLayout.spec(GridLayout.UNDEFINED)
-            ).apply {
-                width = 0
-                height = dp(76)
-                setMargins(dp(3), dp(5), dp(3), dp(5))
-            }
-            seatGrid.addView(seat, cell)
+            ).apply { width = 0; height = dp(86); setMargins(dp(2), dp(4), dp(2), dp(5)) }
+            seatGrid.addView(seatColumn, cell)
         }
-        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(10)
-            bottomMargin = dp(12)
-        })
-
+        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(12) })
         val seatHint = TextView(this).apply {
             text = "Tap an empty seat to sit. Tap your seat again to leave it."
             textSize = 12f
@@ -371,52 +383,56 @@ class MainActivity : Activity() {
             setTextColor(0xFFFFD2A8.toInt())
             setPadding(0, dp(12), 0, dp(8))
         })
-        root.addView(Button(this).apply {
-            text = "Back to Home"
-            setOnClickListener { showHomeScreen() }
-        })
+        root.addView(Button(this).apply { text = "Back to Home"; setOnClickListener { showHomeScreen() } })
         setContentView(root)
 
-        seatListener = FirebaseFirestore.getInstance()
-            .collection("rooms").document(roomId).collection("seats")
-            .addSnapshotListener { snapshot, error ->
+        seatListener = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+            .collection("seats").addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     seatHint.text = "Could not load seats. Check Firestore permissions."
                     return@addSnapshotListener
                 }
-                val seatData = snapshot?.documents?.associateBy { it.id }.orEmpty()
-                (1..12).forEach { number ->
-                    val doc = seatData[number.toString()]
-                    val occupant = doc?.getString("occupantName").orEmpty()
-                    val occupiedBy = doc?.getString("occupiedBy").orEmpty()
-                    val locked = doc?.getBoolean("locked") == true
-                    val view = seatViews[number] ?: return@forEach
-                    view.text = when {
-                        locked -> "LOCK"
-                        occupiedBy.isNotBlank() -> occupant.ifBlank { "Taken" }.take(8)
+                snapshot?.documents.orEmpty().forEach { doc ->
+                    val number = doc.getLong("seatNumber")?.toInt() ?: doc.id.toIntOrNull() ?: return@forEach
+                    if (number !in 1..12) return@forEach
+                    val occupantUid = doc.getString("occupiedBy").orEmpty()
+                    val occupantName = doc.getString("occupantName").orEmpty()
+                    val publicUid = doc.getString("occupantPublicUid").orEmpty()
+                    val locked = doc.getBoolean("locked") == true
+                    val avatar = avatarViews[number] ?: return@forEach
+                    val uidLabel = uidViews[number] ?: return@forEach
+                    val nameLabel = nameViews[number] ?: return@forEach
+                    avatar.text = when {
+                        locked -> "×"
+                        occupantUid.isNotBlank() -> occupantName.firstOrNull()?.uppercase() ?: "U"
+                        number == 1 -> "♛"
+                        else -> "+"
+                    }
+                    uidLabel.text = when {
+                        locked -> "LOCKED"
+                        occupantUid.isNotBlank() -> publicUid.ifBlank { "ID pending" }
                         number == 1 -> "HOST"
-                        else -> number.toString()
+                        else -> "Seat $number"
                     }
-                    view.contentDescription = when {
-                        locked -> "Seat $number locked"
-                        occupiedBy.isNotBlank() -> "Seat $number occupied by $occupant"
-                        else -> "Seat $number empty"
+                    nameLabel.text = when {
+                        locked -> "Unavailable"
+                        occupantUid.isNotBlank() -> occupantName.ifBlank { "User" }
+                        else -> "Empty"
                     }
-                    val fill = when {
-                        locked -> 0xFF48404F.toInt()
-                        occupiedBy.isNotBlank() -> 0xFF315B53.toInt()
-                        number == 1 -> 0xFF75521A.toInt()
-                        else -> 0xFF21163D.toInt()
-                    }
-                    val stroke = when {
-                        locked -> 0xFF817889.toInt()
-                        number == 1 -> 0xFFFFD400.toInt()
-                        else -> 0xFF7136A8.toInt()
-                    }
-                    view.background = android.graphics.drawable.GradientDrawable().apply {
+                    avatar.background = android.graphics.drawable.GradientDrawable().apply {
                         shape = android.graphics.drawable.GradientDrawable.OVAL
-                        setColor(fill)
-                        setStroke(dp(1), stroke)
+                        setColor(when {
+                            locked -> 0xFF48404F.toInt()
+                            occupantUid.isNotBlank() -> 0xFF315B53.toInt()
+                            number == 1 -> 0xFF75521A.toInt()
+                            else -> 0xFF30204F.toInt()
+                        })
+                        setStroke(dp(1), when {
+                            locked -> 0xFF817889.toInt()
+                            number == 1 -> 0xFFFFD400.toInt()
+                            occupantUid.isNotBlank() -> 0xFF54C7A2.toInt()
+                            else -> 0xFF8B5CC2.toInt()
+                        })
                     }
                 }
             }
@@ -429,51 +445,51 @@ class MainActivity : Activity() {
             return
         }
         val db = FirebaseFirestore.getInstance()
-        val seats = db.collection("rooms").document(roomId).collection("seats")
-        val refs = (1..12).map { seats.document(it.toString()) }
-        val displayName = current.displayName?.takeIf { it.isNotBlank() } ?: "LAKA User"
-        db.runTransaction { transaction ->
-            val snapshots = refs.map { ref -> transaction.get(ref) }
-            val targetIndex = seatNumber - 1
-            val target = snapshots[targetIndex]
-            if (target.getBoolean("locked") == true) {
-                throw IllegalStateException("This seat is locked.")
-            }
-            val targetOccupant = target.getString("occupiedBy").orEmpty()
-            if (targetOccupant.isNotBlank() && targetOccupant != current.uid) {
-                throw IllegalStateException("This seat is already occupied.")
-            }
-            if (targetOccupant == current.uid) {
-                transaction.set(refs[targetIndex], mapOf(
-                    "seatNumber" to seatNumber,
-                    "occupiedBy" to "",
-                    "occupantName" to "",
-                    "locked" to (target.getBoolean("locked") == true)
-                ), com.google.firebase.firestore.SetOptions.merge())
-            } else {
-                snapshots.forEachIndexed { index, snapshot ->
-                    if (snapshot.getString("occupiedBy") == current.uid) {
-                        transaction.set(refs[index], mapOf(
-                            "seatNumber" to (index + 1),
-                            "occupiedBy" to "",
-                            "occupantName" to "",
-                            "locked" to (snapshot.getBoolean("locked") == true)
+        db.collection("users").document(current.uid).get()
+            .addOnSuccessListener { profile ->
+                val publicUid = profile.getString("publicUid").orEmpty()
+                val displayName = profile.getString("name")?.takeIf { it.isNotBlank() }
+                    ?: current.displayName?.takeIf { it.isNotBlank() } ?: "LAKA User"
+                val seats = db.collection("rooms").document(roomId).collection("seats")
+                val refs = (1..12).map { seats.document(it.toString()) }
+                db.runTransaction { transaction ->
+                    val snapshots = refs.map { ref -> transaction.get(ref) }
+                    val targetIndex = seatNumber - 1
+                    val target = snapshots[targetIndex]
+                    if (target.getBoolean("locked") == true) throw IllegalStateException("This seat is locked.")
+                    val targetOccupant = target.getString("occupiedBy").orEmpty()
+                    if (targetOccupant.isNotBlank() && targetOccupant != current.uid) {
+                        throw IllegalStateException("This seat is already occupied.")
+                    }
+                    if (targetOccupant == current.uid) {
+                        transaction.set(refs[targetIndex], mapOf(
+                            "seatNumber" to seatNumber, "occupiedBy" to "", "occupantName" to "",
+                            "occupantPublicUid" to "", "locked" to (target.getBoolean("locked") == true)
+                        ), com.google.firebase.firestore.SetOptions.merge())
+                    } else {
+                        snapshots.forEachIndexed { index, snapshot ->
+                            if (snapshot.getString("occupiedBy") == current.uid) {
+                                transaction.set(refs[index], mapOf(
+                                    "seatNumber" to (index + 1), "occupiedBy" to "", "occupantName" to "",
+                                    "occupantPublicUid" to "", "locked" to (snapshot.getBoolean("locked") == true)
+                                ), com.google.firebase.firestore.SetOptions.merge())
+                            }
+                        }
+                        transaction.set(refs[targetIndex], mapOf(
+                            "seatNumber" to seatNumber, "occupiedBy" to current.uid,
+                            "occupantName" to displayName, "occupantPublicUid" to publicUid, "locked" to false
                         ), com.google.firebase.firestore.SetOptions.merge())
                     }
+                    null
+                }.addOnSuccessListener {
+                    Toast.makeText(this, "Seat updated.", Toast.LENGTH_SHORT).show()
+                }.addOnFailureListener { failure ->
+                    Toast.makeText(this, failure.localizedMessage ?: "Could not update seat.", Toast.LENGTH_LONG).show()
                 }
-                transaction.set(refs[targetIndex], mapOf(
-                    "seatNumber" to seatNumber,
-                    "occupiedBy" to current.uid,
-                    "occupantName" to displayName,
-                    "locked" to false
-                ), com.google.firebase.firestore.SetOptions.merge())
             }
-            null
-        }.addOnSuccessListener {
-            Toast.makeText(this, if (seatNumber > 0) "Seat updated." else "Seat updated.", Toast.LENGTH_SHORT).show()
-        }.addOnFailureListener { error ->
-            Toast.makeText(this, error.localizedMessage ?: "Could not update seat.", Toast.LENGTH_LONG).show()
-        }
+            .addOnFailureListener { failure ->
+                Toast.makeText(this, "Could not load your profile: " + (failure.localizedMessage ?: "Unknown error"), Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun showSection(section: String) {
