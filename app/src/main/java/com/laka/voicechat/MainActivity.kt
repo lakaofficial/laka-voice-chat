@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private var roomsListener: ListenerRegistration? = null
     private var seatListener: ListenerRegistration? = null
     private var currentScreen: String = "LOGIN"
+    private var currentRoomId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +114,8 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun showHomeScreen() {
+        if (currentScreen == "ROOM") currentRoomId?.let { clearMyRoomSeats(it) }
+        currentRoomId = null
         currentScreen = "HOME"
         roomsListener?.remove()
         seatListener?.remove()
@@ -288,9 +291,9 @@ class MainActivity : Activity() {
                             if (savedPin.isNullOrBlank() || entered != savedPin) {
                                 Toast.makeText(this, "Incorrect room PIN.", Toast.LENGTH_LONG).show()
                                 showHomeScreen()
-                            } else showRoomScreen(roomId, roomName)
+                            } else prepareRoomEntry(roomId, roomName)
                         }.show()
-                } else showRoomScreen(roomId, roomName)
+                } else prepareRoomEntry(roomId, roomName)
             }
             .addOnFailureListener {
                 Toast.makeText(this, "Could not open this room: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
@@ -298,8 +301,44 @@ class MainActivity : Activity() {
             }
     }
 
+    private fun prepareRoomEntry(roomId: String, roomName: String) {
+        clearMyRoomSeats(roomId) { showRoomScreen(roomId, roomName) }
+    }
+
+    private fun clearMyRoomSeats(roomId: String, onComplete: (() -> Unit)? = null) {
+        val uid = auth.currentUser?.uid ?: run { onComplete?.invoke(); return }
+        val seats = FirebaseFirestore.getInstance().collection("rooms").document(roomId).collection("seats")
+        seats.whereEqualTo("occupiedBy", uid).get()
+            .addOnSuccessListener { snapshot ->
+                if (snapshot.isEmpty) {
+                    onComplete?.invoke()
+                    return@addOnSuccessListener
+                }
+                val batch = FirebaseFirestore.getInstance().batch()
+                snapshot.documents.forEach { doc ->
+                    batch.set(doc.reference, mapOf(
+                        "occupiedBy" to "",
+                        "occupantName" to "",
+                        "occupantPublicUid" to "",
+                        "occupantPhotoURL" to ""
+                    ), com.google.firebase.firestore.SetOptions.merge())
+                }
+                batch.commit()
+                    .addOnSuccessListener { onComplete?.invoke() }
+                    .addOnFailureListener { error ->
+                        Toast.makeText(this, "Could not clear your previous seat: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                        onComplete?.invoke()
+                    }
+            }
+            .addOnFailureListener { error ->
+                Toast.makeText(this, "Could not check your previous seat: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                onComplete?.invoke()
+            }
+    }
+
     private fun showRoomScreen(roomId: String, roomName: String) {
         currentScreen = "ROOM"
+        currentRoomId = roomId
         seatListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
