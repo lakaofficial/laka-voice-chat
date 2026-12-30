@@ -476,15 +476,15 @@ class MainActivity : Activity() {
             setPadding(dp(4), dp(8), dp(4), dp(8))
             setBackgroundColor(0xFF100A27.toInt())
         }
-        listOf("⌂\\nHome", "⌕\\nDiscover", "✦\\nEvent", "✉\\nMessages", "◉\\nMe").forEach { item ->
+        listOf("⌂|Home", "⌕|Discover", "✦|Event", "✉|Messages", "◉|Me").forEach { item ->
             bottom.addView(TextView(this).apply {
-                text = item
+                text = item.replace("|", "\\n")
                 textSize = 12f
                 gravity = Gravity.CENTER
                 setTextColor(if (item.endsWith(section)) yellow else 0xFFD9C9F5.toInt())
                 setPadding(dp(2), dp(6), dp(2), dp(6))
                 setOnClickListener {
-                    val destination = item.substringAfter('\\n').trim()
+                    val destination = item.substringAfter('|').trim()
                     if (destination == "Home") showHomeScreen() else showSection(destination)
                 }
             }, LinearLayout.LayoutParams(0, dp(54), 1f))
