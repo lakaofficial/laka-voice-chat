@@ -271,7 +271,7 @@ class MainActivity : Activity() {
                         card.addView(Button(this).apply {
                             text = "Join"
                             setOnClickListener {
-                                showSection("Room: $roomName")
+                                openVoiceRoom(document.id, roomName)
                             }
                         })
                         rooms.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
@@ -280,6 +280,60 @@ class MainActivity : Activity() {
                     }
                 }
             }
+    }
+
+    private fun openVoiceRoom(roomId: String, fallbackName: String) {
+        roomsListener?.remove()
+        FirebaseFirestore.getInstance().collection("rooms").document(roomId).get()
+            .addOnSuccessListener { snap ->
+                if (!snap.exists() || snap.getBoolean("isOpen") != true) {
+                    Toast.makeText(this, "This room is closed or no longer exists.", Toast.LENGTH_LONG).show()
+                    showHomeScreen()
+                    return@addOnSuccessListener
+                }
+                val data = snap.data ?: emptyMap<String, Any>()
+                val roomName = (data["name"] as? String)?.takeIf { it.isNotBlank() } ?: fallbackName
+                if (data["isPrivate"] == true) {
+                    val pinInput = EditText(this).apply { hint = "Enter room PIN"; inputType = 2 }
+                    android.app.AlertDialog.Builder(this).setTitle("Private Room").setView(pinInput)
+                        .setNegativeButton("Cancel") { _, _ -> showHomeScreen() }
+                        .setPositiveButton("Continue") { _, _ ->
+                            val entered = pinInput.text.toString().trim()
+                            val savedPin = data["roomPin"] as? String ?: data["pin"] as? String
+                            if (savedPin.isNullOrBlank() || entered != savedPin) {
+                                Toast.makeText(this, "Incorrect room PIN.", Toast.LENGTH_LONG).show()
+                                showHomeScreen()
+                            } else showRoomScreen(roomId, roomName)
+                        }.show()
+                } else showRoomScreen(roomId, roomName)
+            }
+            .addOnFailureListener {
+                Toast.makeText(this, "Could not open this room: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                showHomeScreen()
+            }
+    }
+
+    private fun showRoomScreen(roomId: String, roomName: String) {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)); setBackgroundColor(0xFF0B071C.toInt()) }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply { text = roomName; textSize = 22f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(yellow) }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(Button(this).apply { text = "Leave"; setOnClickListener { showHomeScreen() } })
+        root.addView(header)
+        root.addView(TextView(this).apply { text = "Room ID: $roomId"; textSize = 12f; setTextColor(0xFFCCBDE8.toInt()); setPadding(0, dp(4), 0, dp(12)) })
+        val seats = GridLayout(this).apply { columnCount = 4; rowCount = 3 }
+        (1..12).forEach { number ->
+            val seat = TextView(this).apply {
+                text = if (number == 1) "HOST\\n♛" else "$number\\nEmpty"
+                textSize = 14f; gravity = Gravity.CENTER; setTextColor(-1)
+                background = android.graphics.drawable.GradientDrawable().apply { setColor(if (number == 1) 0xFF75521A.toInt() else 0xFF21163D.toInt()); cornerRadius = dp(12).toFloat(); setStroke(dp(1), 0xFF7136A8.toInt()) }
+                layoutParams = GridLayout.LayoutParams().apply { width = 0; height = dp(86); columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f); setMargins(dp(4), dp(4), dp(4), dp(4)) }
+            }
+            seats.addView(seat)
+        }
+        root.addView(seats)
+        root.addView(TextView(this).apply { text = "Live voice and room controls will connect in the next Android build."; textSize = 13f; setTextColor(0xFFFFD2A8.toInt()); setPadding(0, dp(16), 0, dp(8)) })
+        root.addView(Button(this).apply { text = "Back to Home"; setOnClickListener { showHomeScreen() } })
+        setContentView(root)
     }
 
     private fun showSection(section: String) {
@@ -311,25 +365,23 @@ class MainActivity : Activity() {
         when {
             section == "Me" -> {
                 val current = auth.currentUser
-                body.addView(TextView(this).apply {
-                    text = "My Profile"
-                    textSize = 20f
-                    setTextColor(-1)
-                })
-                body.addView(TextView(this).apply {
-                    text = "Name: ${current?.displayName ?: "LAKA User"}\nEmail: ${current?.email ?: "Not available"}\nAccount: ${if (current != null) "Signed in with Google/Firebase" else "Not signed in"}"
-                    textSize = 15f
-                    setTextColor(0xFFD9C9F5.toInt())
-                    setPadding(0, dp(12), 0, dp(18))
-                })
-                body.addView(Button(this).apply {
-                    text = "Sign Out"
-                    setOnClickListener {
-                        auth.signOut()
-                        GoogleSignIn.getClient(this@MainActivity, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
-                        showLoginScreen()
-                    }
-                })
+                body.addView(TextView(this).apply { text = "My Profile"; textSize = 20f; setTextColor(-1) })
+                val profileText = TextView(this).apply { text = "Loading profile..."; textSize = 15f; setTextColor(0xFFD9C9F5.toInt()); setPadding(0, dp(12), 0, dp(18)) }
+                body.addView(profileText)
+                if (current != null) {
+                    FirebaseFirestore.getInstance().collection("users").document(current.uid).get()
+                        .addOnSuccessListener { snap ->
+                            val profileName = snap.getString("name") ?: current.displayName ?: "LAKA User"
+                            val publicUid = snap.getString("publicUid") ?: "Not assigned"
+                            profileText.text = "Name: $profileName\\nPublic UID: $publicUid\\nAccount: Signed in"
+                        }
+                        .addOnFailureListener { profileText.text = "Name: ${current.displayName ?: "LAKA User"}\\nPublic UID: Could not load\\nAccount: Signed in" }
+                } else profileText.text = "You are not signed in."
+                body.addView(Button(this).apply { text = "Sign Out"; setOnClickListener {
+                    auth.signOut()
+                    GoogleSignIn.getClient(this@MainActivity, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                    showLoginScreen()
+                } })
             }
             section == "Discover" || section == "Search" -> {
                 body.addView(TextView(this).apply {
