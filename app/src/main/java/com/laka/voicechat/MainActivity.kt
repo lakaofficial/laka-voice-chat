@@ -25,6 +25,7 @@ class MainActivity : Activity() {
     private val dark = 0xFF151515.toInt()
     private val googleRequest = 701
     private var roomsListener: ListenerRegistration? = null
+    private var seatListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +107,8 @@ class MainActivity : Activity() {
 
     private fun showHomeScreen() {
         roomsListener?.remove()
+        seatListener?.remove()
+        seatListener = null
         val user = auth.currentUser
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -256,6 +259,8 @@ class MainActivity : Activity() {
 
     private fun openVoiceRoom(roomId: String, fallbackName: String) {
         roomsListener?.remove()
+        seatListener?.remove()
+        seatListener = null
         FirebaseFirestore.getInstance().collection("rooms").document(roomId).get()
             .addOnSuccessListener { snap ->
                 if (!snap.exists() || snap.getBoolean("isOpen") != true) {
@@ -286,36 +291,189 @@ class MainActivity : Activity() {
     }
 
     private fun showRoomScreen(roomId: String, roomName: String) {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(16)); setBackgroundColor(0xFF0B071C.toInt()) }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(TextView(this).apply { text = roomName; textSize = 22f; setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(yellow) }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(Button(this).apply { text = "Leave"; setOnClickListener { showHomeScreen() } })
+        seatListener?.remove()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(30), dp(16), dp(16))
+            setBackgroundColor(0xFF0B071C.toInt())
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(this).apply {
+            text = roomName
+            textSize = 22f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(yellow)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(Button(this).apply {
+            text = "Leave"
+            setOnClickListener { showHomeScreen() }
+        })
         root.addView(header)
-        root.addView(TextView(this).apply { text = "Room ID: $roomId"; textSize = 12f; setTextColor(0xFFCCBDE8.toInt()); setPadding(0, dp(4), 0, dp(12)) })
-        // Three columns by four rows, ordered down each column.
-        val seats = GridLayout(this).apply { columnCount = 3; rowCount = 4 }
-        listOf(1, 5, 9, 2, 6, 10, 3, 7, 11, 4, 8, 12).forEach { number ->
+
+        root.addView(TextView(this).apply {
+            text = "Room ID: $roomId"
+            textSize = 12f
+            setTextColor(0xFFCCBDE8.toInt())
+            setPadding(0, dp(10), 0, dp(22))
+        })
+
+        val seatGrid = GridLayout(this).apply {
+            columnCount = 4
+            rowCount = 3
+            useDefaultMargins = false
+            alignmentMode = GridLayout.ALIGN_BOUNDS
+        }
+        val seatViews = mutableMapOf<Int, TextView>()
+        (1..12).forEach { number ->
             val seat = TextView(this).apply {
-                text = if (number == 1) "HOST\\n♛" else "$number\\nEmpty"
-                textSize = 12f
+                text = if (number == 1) "HOST" else number.toString()
+                textSize = 11f
                 gravity = Gravity.CENTER
                 setTextColor(-1)
                 background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
                     setColor(if (number == 1) 0xFF75521A.toInt() else 0xFF21163D.toInt())
-                    cornerRadius = dp(11).toFloat()
                     setStroke(dp(1), if (number == 1) 0xFFFFD400.toInt() else 0xFF7136A8.toInt())
                 }
+                contentDescription = "Seat $number"
+                setOnClickListener { toggleRoomSeat(roomId, number) }
             }
+            seatViews[number] = seat
             val cell = GridLayout.LayoutParams(
                 GridLayout.spec(GridLayout.UNDEFINED, 1f),
-                GridLayout.spec(GridLayout.UNDEFINED, 1f)
-            ).apply { width = 0; height = dp(64); setMargins(dp(3), dp(3), dp(3), dp(3)) }
-            seats.addView(seat, cell)
+                GridLayout.spec(GridLayout.UNDEFINED)
+            ).apply {
+                width = 0
+                height = dp(76)
+                setMargins(dp(3), dp(5), dp(3), dp(5))
+            }
+            seatGrid.addView(seat, cell)
         }
-        root.addView(seats)
-        root.addView(TextView(this).apply { text = "Live voice and room controls will connect in the next Android build."; textSize = 13f; setTextColor(0xFFFFD2A8.toInt()); setPadding(0, dp(16), 0, dp(8)) })
-        root.addView(Button(this).apply { text = "Back to Home"; setOnClickListener { showHomeScreen() } })
+        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(10)
+            bottomMargin = dp(12)
+        })
+
+        val seatHint = TextView(this).apply {
+            text = "Tap an empty seat to sit. Tap your seat again to leave it."
+            textSize = 12f
+            setTextColor(0xFFCCBDE8.toInt())
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(8))
+        }
+        root.addView(seatHint)
+        root.addView(TextView(this).apply {
+            text = "Voice connection and microphone controls are not connected yet."
+            textSize = 13f
+            setTextColor(0xFFFFD2A8.toInt())
+            setPadding(0, dp(12), 0, dp(8))
+        })
+        root.addView(Button(this).apply {
+            text = "Back to Home"
+            setOnClickListener { showHomeScreen() }
+        })
         setContentView(root)
+
+        seatListener = FirebaseFirestore.getInstance()
+            .collection("rooms").document(roomId).collection("seats")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    seatHint.text = "Could not load seats. Check Firestore permissions."
+                    return@addSnapshotListener
+                }
+                val seatData = snapshot?.documents?.associateBy { it.id }.orEmpty()
+                (1..12).forEach { number ->
+                    val doc = seatData[number.toString()]
+                    val occupant = doc?.getString("occupantName").orEmpty()
+                    val occupiedBy = doc?.getString("occupiedBy").orEmpty()
+                    val locked = doc?.getBoolean("locked") == true
+                    val view = seatViews[number] ?: return@forEach
+                    view.text = when {
+                        locked -> "LOCK"
+                        occupiedBy.isNotBlank() -> occupant.ifBlank { "Taken" }.take(8)
+                        number == 1 -> "HOST"
+                        else -> number.toString()
+                    }
+                    view.contentDescription = when {
+                        locked -> "Seat $number locked"
+                        occupiedBy.isNotBlank() -> "Seat $number occupied by $occupant"
+                        else -> "Seat $number empty"
+                    }
+                    val fill = when {
+                        locked -> 0xFF48404F.toInt()
+                        occupiedBy.isNotBlank() -> 0xFF315B53.toInt()
+                        number == 1 -> 0xFF75521A.toInt()
+                        else -> 0xFF21163D.toInt()
+                    }
+                    val stroke = when {
+                        locked -> 0xFF817889.toInt()
+                        number == 1 -> 0xFFFFD400.toInt()
+                        else -> 0xFF7136A8.toInt()
+                    }
+                    view.background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(fill)
+                        setStroke(dp(1), stroke)
+                    }
+                }
+            }
+    }
+
+    private fun toggleRoomSeat(roomId: String, seatNumber: Int) {
+        val current = auth.currentUser
+        if (current == null) {
+            Toast.makeText(this, "Please sign in first.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val db = FirebaseFirestore.getInstance()
+        val seats = db.collection("rooms").document(roomId).collection("seats")
+        val refs = (1..12).map { seats.document(it.toString()) }
+        val displayName = current.displayName?.takeIf { it.isNotBlank() } ?: "LAKA User"
+        db.runTransaction { transaction ->
+            val snapshots = refs.map { ref -> transaction.get(ref) }
+            val targetIndex = seatNumber - 1
+            val target = snapshots[targetIndex]
+            if (target.getBoolean("locked") == true) {
+                throw IllegalStateException("This seat is locked.")
+            }
+            val targetOccupant = target.getString("occupiedBy").orEmpty()
+            if (targetOccupant.isNotBlank() && targetOccupant != current.uid) {
+                throw IllegalStateException("This seat is already occupied.")
+            }
+            if (targetOccupant == current.uid) {
+                transaction.set(refs[targetIndex], mapOf(
+                    "seatNumber" to seatNumber,
+                    "occupiedBy" to "",
+                    "occupantName" to "",
+                    "locked" to (target.getBoolean("locked") == true)
+                ), com.google.firebase.firestore.SetOptions.merge())
+            } else {
+                snapshots.forEachIndexed { index, snapshot ->
+                    if (snapshot.getString("occupiedBy") == current.uid) {
+                        transaction.set(refs[index], mapOf(
+                            "seatNumber" to (index + 1),
+                            "occupiedBy" to "",
+                            "occupantName" to "",
+                            "locked" to (snapshot.getBoolean("locked") == true)
+                        ), com.google.firebase.firestore.SetOptions.merge())
+                    }
+                }
+                transaction.set(refs[targetIndex], mapOf(
+                    "seatNumber" to seatNumber,
+                    "occupiedBy" to current.uid,
+                    "occupantName" to displayName,
+                    "locked" to false
+                ), com.google.firebase.firestore.SetOptions.merge())
+            }
+            null
+        }.addOnSuccessListener {
+            Toast.makeText(this, if (seatNumber > 0) "Seat updated." else "Seat updated.", Toast.LENGTH_SHORT).show()
+        }.addOnFailureListener { error ->
+            Toast.makeText(this, error.localizedMessage ?: "Could not update seat.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showSection(section: String) {
