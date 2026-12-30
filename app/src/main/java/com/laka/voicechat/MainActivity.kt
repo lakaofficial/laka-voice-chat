@@ -549,13 +549,83 @@ class MainActivity : Activity() {
             setPadding(0, dp(8), 0, dp(8))
         }
         root.addView(seatHint)
-        root.addView(TextView(this).apply {
-            text = "Voice connection and microphone controls are not connected yet."
-            textSize = 13f
-            setTextColor(0xFFFFD2A8.toInt())
-            setPadding(0, dp(12), 0, dp(8))
+
+        // This dock exists only on the room screen. Home replaces this entire view.
+        root.addView(Space(this), LinearLayout.LayoutParams(1, 0, 1f))
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(8), dp(5), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF171027.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFF49306C.toInt())
+            }
+        }
+        fun addDockItem(label: String, description: String, action: () -> Unit) {
+            dock.addView(TextView(this).apply {
+                text = label
+                contentDescription = description
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(-1)
+                setPadding(dp(1), dp(9), dp(1), dp(9))
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(0, dp(52), 1f))
+        }
+        addDockItem("🎙\\nMic", "Microphone") {
+            Toast.makeText(this, "Voice service is not connected yet.", Toast.LENGTH_LONG).show()
+        }
+        addDockItem("✉\\nMessage", "Message") {
+            val input = EditText(this).apply {
+                hint = "Write a message"
+                setTextColor(0xFF211536.toInt())
+                minLines = 1
+                maxLines = 4
+            }
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Room Message")
+                .setView(input)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Send") { _, _ ->
+                    if (input.text.toString().trim().isNotEmpty()) {
+                        Toast.makeText(this, "Room chat is not connected yet.", Toast.LENGTH_LONG).show()
+                    }
+                }.show()
+        }
+        addDockItem("☺\\nEmoji", "Emoji") {
+            val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Choose an Emoji")
+                .setItems(emojiChoices) { _, which ->
+                    Toast.makeText(this, "Emoji " + emojiChoices[which] + " — room chat is not connected yet.", Toast.LENGTH_SHORT).show()
+                }.show()
+        }
+        addDockItem("🎁\\nGift", "Gift Box") {
+            val gifts = arrayOf("Rose", "Heart", "Star", "Diamond")
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Gift Box")
+                .setItems(gifts) { _, which ->
+                    Toast.makeText(this, gifts[which] + " gift feature is not connected yet.", Toast.LENGTH_LONG).show()
+                }.show()
+        }
+        addDockItem("⋯\\nMore", "More Menu") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Room Menu")
+                .setItems(arrayOf("Room Info", "Leave Room")) { _, which ->
+                    if (which == 0) {
+                        android.app.AlertDialog.Builder(this)
+                            .setTitle(roomName)
+                            .setMessage("Room ID: " + roomId)
+                            .setPositiveButton("Close", null)
+                            .show()
+                    } else showHomeScreen()
+                }.show()
+        }
+        root.addView(dock, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(4)
         })
-        root.addView(Button(this).apply { text = "Back to Home"; setOnClickListener { showHomeScreen() } })
         setContentView(root)
 
         seatListener = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
