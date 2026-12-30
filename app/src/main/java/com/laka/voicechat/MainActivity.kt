@@ -197,16 +197,10 @@ class MainActivity : Activity() {
             bottomMargin = dp(10)
         })
 
-        val rooms = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val rooms = GridLayout(this).apply { columnCount = 2; rowCount = GridLayout.UNDEFINED }
         content.addView(rooms)
-        val empty = TextView(this).apply {
-            text = "Loading voice rooms..."
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFCCBDE8.toInt())
-            setPadding(dp(12), dp(22), dp(12), dp(22))
-        }
-        rooms.addView(empty)
+        val empty = TextView(this).apply { text = "Loading voice rooms..."; textSize = 14f; gravity = Gravity.CENTER; setTextColor(0xFFCCBDE8.toInt()); setPadding(dp(12), dp(22), dp(12), dp(22)) }
+        rooms.addView(empty, GridLayout.LayoutParams(GridLayout.spec(0, 1), GridLayout.spec(0, 2), GridLayout.FILL))
 
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -234,49 +228,27 @@ class MainActivity : Activity() {
             .addSnapshotListener { snapshot, error ->
                 rooms.removeAllViews()
                 if (error != null) {
-                    rooms.addView(TextView(this).apply {
-                        text = "Could not load rooms. Check your connection or Firestore permissions."
-                        setTextColor(0xFFFFB4AB.toInt())
-                        setPadding(dp(10), dp(16), dp(10), dp(16))
-                    })
+                    val message = TextView(this).apply { text = "Could not load rooms. Check your connection or Firestore permissions."; setTextColor(0xFFFFB4AB.toInt()); setPadding(dp(10), dp(16), dp(10), dp(16)) }
+                    rooms.addView(message, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, 2), GridLayout.FILL))
                     return@addSnapshotListener
                 }
                 val documents = snapshot?.documents.orEmpty()
                 if (documents.isEmpty()) {
-                    rooms.addView(TextView(this).apply {
-                        text = "No voice rooms yet."
-                        textSize = 14f
-                        gravity = Gravity.CENTER
-                        setTextColor(0xFFCCBDE8.toInt())
-                        setPadding(dp(12), dp(22), dp(12), dp(22))
-                    })
+                    val message = TextView(this).apply { text = "No voice rooms yet."; textSize = 14f; gravity = Gravity.CENTER; setTextColor(0xFFCCBDE8.toInt()); setPadding(dp(12), dp(22), dp(12), dp(22)) }
+                    rooms.addView(message, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, 2), GridLayout.FILL))
                 } else {
                     documents.forEach { document ->
                         val roomName = document.getString("name")?.takeIf { it.isNotBlank() } ?: "Voice Room"
                         val card = LinearLayout(this).apply {
-                            orientation = LinearLayout.HORIZONTAL
-                            gravity = Gravity.CENTER_VERTICAL
-                            setPadding(dp(12), dp(12), dp(12), dp(12))
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                setColor(0xFF21163D.toInt())
-                                cornerRadius = dp(14).toFloat()
-                                setStroke(dp(1), 0xFF7136A8.toInt())
-                            }
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER
+                            setPadding(dp(10), dp(12), dp(10), dp(10))
+                            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF21163D.toInt()); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0xFF7136A8.toInt()) }
                         }
-                        card.addView(TextView(this).apply {
-                            text = "🎙  $roomName"
-                            textSize = 15f
-                            setTextColor(-1)
-                        }, LinearLayout.LayoutParams(0, -2, 1f))
-                        card.addView(Button(this).apply {
-                            text = "Join"
-                            setOnClickListener {
-                                openVoiceRoom(document.id, roomName)
-                            }
-                        })
-                        rooms.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
-                            bottomMargin = dp(10)
-                        })
+                        card.addView(TextView(this).apply { text = "🎙  $roomName"; textSize = 14f; gravity = Gravity.CENTER; setTextColor(-1); maxLines = 2 }, LinearLayout.LayoutParams(-1, dp(48)))
+                        card.addView(Button(this).apply { text = "Join"; setOnClickListener { openVoiceRoom(document.id, roomName) } }, LinearLayout.LayoutParams(-1, dp(42)))
+                        val cell = GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0; setMargins(dp(4), dp(4), dp(4), dp(6)) }
+                        rooms.addView(card, cell)
                     }
                 }
             }
