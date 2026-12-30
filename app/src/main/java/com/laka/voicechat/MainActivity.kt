@@ -402,10 +402,16 @@ class MainActivity : Activity() {
             imageViews[number] = profileImage
             uidViews[number] = uidLabel
             nameViews[number] = nameLabel
+            val seatRow = (number - 1) / 4
+            val seatCol = (number - 1) % 4
             val cell = GridLayout.LayoutParams(
-                GridLayout.spec(GridLayout.UNDEFINED, 1f),
-                GridLayout.spec(GridLayout.UNDEFINED)
-            ).apply { width = 0; height = dp(86); setMargins(dp(2), dp(4), dp(2), dp(5)) }
+                GridLayout.spec(seatRow, 1f),
+                GridLayout.spec(seatCol, 1f)
+            ).apply {
+                width = 0
+                height = dp(86)
+                setMargins(dp(2), dp(4), dp(2), dp(5))
+            }
             seatGrid.addView(seatColumn, cell)
         }
         root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(12) })
