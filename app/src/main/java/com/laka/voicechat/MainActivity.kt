@@ -357,12 +357,15 @@ class MainActivity : Activity() {
                 }
                 batch.commit()
                     .addOnSuccessListener { onComplete() }
-                    .addOnFailureListener { error ->
-                        Toast.makeText(this, "Could not leave your previous room seat: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                    .addOnFailureListener {
+                        // Do not block room entry if cross-room cleanup is denied by Firestore rules.
+                        onComplete()
                     }
             }
-            .addOnFailureListener { error ->
-                Toast.makeText(this, "Could not check your other room seats: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+            .addOnFailureListener {
+                // Collection-group reads may be denied by current Firestore rules.
+                // Continue into the selected room; never leave the user stuck on Home.
+                onComplete()
             }
     }
 
