@@ -200,7 +200,7 @@ class MainActivity : Activity() {
         val rooms = GridLayout(this).apply { columnCount = 2; rowCount = GridLayout.UNDEFINED }
         content.addView(rooms)
         val empty = TextView(this).apply { text = "Loading voice rooms..."; textSize = 14f; gravity = Gravity.CENTER; setTextColor(0xFFCCBDE8.toInt()); setPadding(dp(12), dp(22), dp(12), dp(22)) }
-        rooms.addView(empty, GridLayout.LayoutParams(GridLayout.spec(0, 1), GridLayout.spec(0, 2), GridLayout.FILL))
+        rooms.addView(empty, GridLayout.LayoutParams(GridLayout.spec(0, 1), GridLayout.spec(0, 2)).apply { width = -1; height = -2 })
 
         val bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -229,13 +229,13 @@ class MainActivity : Activity() {
                 rooms.removeAllViews()
                 if (error != null) {
                     val message = TextView(this).apply { text = "Could not load rooms. Check your connection or Firestore permissions."; setTextColor(0xFFFFB4AB.toInt()); setPadding(dp(10), dp(16), dp(10), dp(16)) }
-                    rooms.addView(message, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, 2), GridLayout.FILL))
+                    rooms.addView(message, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, 2)).apply { width = -1; height = -2 })
                     return@addSnapshotListener
                 }
                 val documents = snapshot?.documents.orEmpty()
                 if (documents.isEmpty()) {
                     val message = TextView(this).apply { text = "No voice rooms yet."; textSize = 14f; gravity = Gravity.CENTER; setTextColor(0xFFCCBDE8.toInt()); setPadding(dp(12), dp(22), dp(12), dp(22)) }
-                    rooms.addView(message, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, 2), GridLayout.FILL))
+                    rooms.addView(message, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(0, 2)).apply { width = -1; height = -2 })
                 } else {
                     documents.forEach { document ->
                         val roomName = document.getString("name")?.takeIf { it.isNotBlank() } ?: "Voice Room"
