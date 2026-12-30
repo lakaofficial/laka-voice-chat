@@ -700,32 +700,55 @@ class MainActivity : Activity() {
         })
         setContentView(root)
 
-        roomMessagesListener = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+        val messagesRef = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
             .collection("messages")
-            .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.ASCENDING)
-            .limitToLast(60)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
+        // Start each visit after the latest message already in the room.
+        // Earlier chat stays stored for other members but is not shown to this user on re-entry.
+        messagesRef.orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(1).get()
+            .addOnSuccessListener { latest ->
+                if (currentScreen != "ROOM" || currentRoomId != roomId) return@addOnSuccessListener
+                val lastSeenAt = latest.documents.firstOrNull()?.getTimestamp("createdAt")
+                var freshMessagesQuery: com.google.firebase.firestore.Query = messagesRef
+                if (lastSeenAt != null) {
+                    freshMessagesQuery = freshMessagesQuery.whereGreaterThan("createdAt", lastSeenAt)
+                }
+                roomMessagesListener = freshMessagesQuery
+                    .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.ASCENDING)
+                    .limitToLast(60)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null) {
+                            chatMessages.removeAllViews()
+                            chatMessages.addView(TextView(this).apply {
+                                text = "Chat unavailable. Check Firestore message permissions."
+                                textSize = 11f
+                                setTextColor(0xFFFFB4AB.toInt())
+                            })
+                            return@addSnapshotListener
+                        }
+                        chatMessages.removeAllViews()
+                        snapshot?.documents.orEmpty().forEach { message ->
+                            val sender = message.getString("senderName")?.takeIf { it.isNotBlank() } ?: "User"
+                            val body = message.getString("text").orEmpty()
+                            if (body.isNotBlank()) chatMessages.addView(TextView(this).apply {
+                                text = "$sender: $body"
+                                textSize = 13f
+                                setTextColor(0xFFF1E9FF.toInt())
+                                setPadding(dp(2), dp(4), dp(2), dp(4))
+                            })
+                        }
+                        chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
+                    }
+            }
+            .addOnFailureListener {
+                if (currentScreen == "ROOM" && currentRoomId == roomId) {
                     chatMessages.removeAllViews()
                     chatMessages.addView(TextView(this).apply {
-                        text = "Chat unavailable. Check Firestore message permissions."
+                        text = "Could not load new messages."
                         textSize = 11f
                         setTextColor(0xFFFFB4AB.toInt())
                     })
-                    return@addSnapshotListener
                 }
-                chatMessages.removeAllViews()
-                snapshot?.documents.orEmpty().forEach { message ->
-                    val sender = message.getString("senderName")?.takeIf { it.isNotBlank() } ?: "User"
-                    val body = message.getString("text").orEmpty()
-                    if (body.isNotBlank()) chatMessages.addView(TextView(this).apply {
-                        text = "$sender: $body"
-                        textSize = 13f
-                        setTextColor(0xFFF1E9FF.toInt())
-                        setPadding(dp(2), dp(4), dp(2), dp(4))
-                    })
-                }
-                chatScroll.post { chatScroll.fullScroll(View.FOCUS_DOWN) }
             }
 
         seatListener = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
