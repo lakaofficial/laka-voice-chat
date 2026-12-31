@@ -774,7 +774,7 @@ class MainActivity : Activity() {
         val messageInput = EditText(this).apply {
             hint = "Enter message..."
             textSize = 13f
-            singleLine = true
+            isSingleLine = true
             setTextColor(-1)
             setHintTextColor(0xFFB9A9D5.toInt())
             setPadding(dp(8), 0, dp(5), 0)
