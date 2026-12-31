@@ -453,7 +453,7 @@ class MainActivity : Activity() {
         roomMessagesListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(30), dp(16), dp(16))
+            setPadding(dp(16), dp(52), dp(16), dp(16))
             setBackgroundColor(0xFF0B071C.toInt())
         }
         val header = LinearLayout(this).apply {
@@ -660,7 +660,7 @@ class MainActivity : Activity() {
             }
             seatGrid.addView(seatColumn, cell)
         }
-        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10); bottomMargin = dp(12) })
+        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24); bottomMargin = dp(12) })
         val seatHint = TextView(this).apply {
             text = "Tap an empty seat to sit. Tap your seat again to leave it."
             textSize = 12f
@@ -688,77 +688,46 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
 
-        // The room dock is identical in every room: Mic, Message, Emoji, Inbox, Gift Box.
+        // The room dock is identical in every group room: Mic, Message, Emoji, Game, Gift.
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(4), dp(7), dp(4), dp(7))
+            setPadding(dp(8), dp(7), dp(8), dp(7))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF171027.toInt())
                 cornerRadius = dp(18).toFloat()
                 setStroke(dp(1), 0xFF49306C.toInt())
             }
         }
-        lateinit var messageInput: EditText
         fun addDockItem(label: String, description: String, action: () -> Unit) {
             dock.addView(TextView(this).apply {
                 text = label
                 contentDescription = description
-                textSize = 21f
+                textSize = 23f
                 gravity = Gravity.CENTER
                 setTextColor(-1)
-                setPadding(dp(1), dp(8), dp(1), dp(8))
+                setPadding(dp(2), dp(7), dp(2), dp(7))
                 setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(dp(38), dp(48)))
+            }, LinearLayout.LayoutParams(0, dp(48), 1f))
         }
-        addDockItem("🎙", "Microphone") {
+        addDockItem("🎙", "Mic") {
             Toast.makeText(this, "Voice service is not connected yet.", Toast.LENGTH_LONG).show()
         }
         addDockItem("☷", "Message") {
-            messageInput.requestFocus()
-            val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-            imm.showSoftInput(messageInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            showRoomMessageDialog(roomId)
         }
         addDockItem("☺", "Emoji") {
             val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
             android.app.AlertDialog.Builder(this)
                 .setTitle("Choose an Emoji")
                 .setItems(emojiChoices) { _, which ->
-                    val startPos = messageInput.selectionStart.coerceAtLeast(0)
-                    messageInput.text.insert(startPos, emojiChoices[which])
-                    messageInput.requestFocus()
+                    showRoomMessageDialog(roomId, emojiChoices[which])
                 }.show()
         }
-        messageInput = EditText(this).apply {
-            hint = "Message..."
-            textSize = 12f
-            setSingleLine(true)
-            setTextColor(-1)
-            setHintTextColor(0xFFB9A9D5.toInt())
-            setPadding(dp(8), 0, dp(8), 0)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF2A203D.toInt())
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), 0xFF604780.toInt())
-            }
-            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
-                    sendRoomMessage(roomId, text.toString())
-                    text.clear()
-                    true
-                } else false
-            }
+        addDockItem("🎮", "Game") {
+            Toast.makeText(this, "Game feature is not connected yet.", Toast.LENGTH_LONG).show()
         }
-        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
-            marginStart = dp(2)
-            marginEnd = dp(2)
-        })
-        addDockItem("▤", "Inbox") {
-            chatScroll.fullScroll(View.FOCUS_DOWN)
-            Toast.makeText(this, "Inbox", Toast.LENGTH_SHORT).show()
-        }
-        addDockItem("🎁", "Gift Box") {
+        addDockItem("🎁", "Gift") {
             val gifts = arrayOf("Rose", "Heart", "Star", "Diamond")
             android.app.AlertDialog.Builder(this)
                 .setTitle("Gift Box")
@@ -931,23 +900,6 @@ class MainActivity : Activity() {
                 .ifBlank { room.getString("createdBy").orEmpty() }
             val adminUids = (room.get("adminUids") as? List<*>)?.filterIsInstance<String>().orEmpty()
             val canManage = current.uid == ownerUid || adminUids.contains(current.uid)
-
-            // Any signed-in user can take an empty, unlocked regular seat with one tap.
-            // Only the owner/admin sees the lock controls; the Host Seat stays restricted.
-            if (seatNumber == 1) {
-                if (canManage) {
-                    toggleRoomSeat(roomId, seatNumber)
-                } else {
-                    Toast.makeText(this, "The Host Seat is reserved for the Group Owner or Admin.", Toast.LENGTH_LONG).show()
-                }
-                return@addOnSuccessListener
-            }
-
-            if (!canManage) {
-                toggleRoomSeat(roomId, seatNumber)
-                return@addOnSuccessListener
-            }
-
             val seatRef = roomRef.collection("seats").document(seatNumber.toString())
             seatRef.get().addOnSuccessListener { seat ->
                 val locked = seat.getBoolean("locked") == true
@@ -956,24 +908,103 @@ class MainActivity : Activity() {
                     Toast.makeText(this, "This seat is already occupied.", Toast.LENGTH_SHORT).show()
                     return@addOnSuccessListener
                 }
-                val options = if (locked) arrayOf("Unlock Seat") else arrayOf("Sit on Seat", "Lock Seat")
-                android.app.AlertDialog.Builder(this)
-                    .setTitle("Seat $seatNumber")
-                    .setItems(options) { _, which ->
-                        when (options[which]) {
-                            "Sit on Seat" -> toggleRoomSeat(roomId, seatNumber)
-                            "Lock Seat" -> setRoomSeatLock(roomId, seatNumber, true)
-                            "Unlock Seat" -> setRoomSeatLock(roomId, seatNumber, false)
+                val lockLabel = if (locked) "Unlock mic" else "Lock mic"
+                showNeonSeatMenu(
+                    seatNumber = seatNumber,
+                    lockLabel = lockLabel,
+                    onGoOnMic = {
+                        if (seatNumber == 1 && !canManage) {
+                            Toast.makeText(this, "The Host Seat is reserved for the Group Owner or Admin.", Toast.LENGTH_LONG).show()
+                        } else {
+                            toggleRoomSeat(roomId, seatNumber)
+                        }
+                    },
+                    onLockMic = {
+                        if (seatNumber == 1) {
+                            Toast.makeText(this, "The Host Seat cannot be locked.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            setRoomSeatLock(roomId, seatNumber, !locked)
                         }
                     }
-                    .setNegativeButton("Cancel", null)
-                    .show()
+                )
             }.addOnFailureListener {
                 Toast.makeText(this, "Could not load seat.", Toast.LENGTH_SHORT).show()
             }
         }.addOnFailureListener {
             Toast.makeText(this, "Could not check room permissions.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun showNeonSeatMenu(
+        seatNumber: Int,
+        lockLabel: String,
+        onGoOnMic: () -> Unit,
+        onLockMic: () -> Unit
+    ) {
+        val menu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(12), dp(12), dp(4))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF211333.toInt())
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(2), 0xFFB36BFF.toInt())
+            }
+            elevation = dp(14).toFloat()
+        }
+        var dialog: android.app.AlertDialog? = null
+
+        fun addAction(icon: String, label: String, color: Int, action: () -> Unit) {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(10), 0, dp(10), 0)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(color)
+                    cornerRadius = dp(13).toFloat()
+                    setStroke(dp(1), 0x66FFFFFF)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    dialog?.dismiss()
+                    action()
+                }
+            }
+            item.addView(TextView(this).apply {
+                text = icon
+                textSize = 19f
+                gravity = Gravity.CENTER
+                setTextColor(-1)
+            }, LinearLayout.LayoutParams(dp(34), -1))
+            item.addView(View(this).apply {
+                setBackgroundColor(0xBFFFFFFF.toInt())
+            }, LinearLayout.LayoutParams(dp(1), dp(24)).apply {
+                marginStart = dp(3)
+                marginEnd = dp(10)
+            })
+            item.addView(TextView(this).apply {
+                text = label
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(-1)
+                gravity = Gravity.CENTER_VERTICAL
+            }, LinearLayout.LayoutParams(0, -1, 1f))
+            menu.addView(item, LinearLayout.LayoutParams(-1, dp(46)).apply {
+                bottomMargin = dp(8)
+            })
+        }
+
+        addAction("🎙", "Go on mic", 0xFF168A58.toInt(), onGoOnMic)
+        addAction("🔒", lockLabel, 0xFFB96B19.toInt(), onLockMic)
+        addAction("✕", "Cancel", 0xFFB83263.toInt()) { }
+
+        dialog = android.app.AlertDialog.Builder(this)
+            .setView(menu)
+            .create()
+        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog?.show()
+        dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog?.window?.setLayout(dp(238), -2)
     }
 
     private fun setRoomSeatLock(roomId: String, seatNumber: Int, shouldLock: Boolean) {
@@ -1111,6 +1142,26 @@ class MainActivity : Activity() {
             .addOnFailureListener { error ->
                 Toast.makeText(this, "Could not load your profile: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
             }
+    }
+
+    private fun showRoomMessageDialog(roomId: String, initialText: String = "") {
+        val input = EditText(this).apply {
+            hint = "Write a message..."
+            setTextColor(-1)
+            setHintTextColor(0xFFB9A9D5.toInt())
+            setSingleLine(false)
+            minLines = 2
+            setText(initialText)
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Room Message")
+            .setView(input)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Send") { _, _ ->
+                val message = input.text.toString().trim()
+                if (message.isNotEmpty()) sendRoomMessage(roomId, message)
+            }
+            .show()
     }
 
     private fun showSection(section: String) {
