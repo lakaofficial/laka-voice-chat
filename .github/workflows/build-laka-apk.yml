@@ -11,7 +11,7 @@ on:
       - '.github/workflows/build-laka-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -68,3 +68,12 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 90
+      - name: Publish public GitHub Release
+        if: ${{ github.event_name == 'workflow_dispatch' && env.LAKA_KEYSTORE_BASE64 != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" app/build/outputs/apk/release/app-release.apk \
+            --title "LAKA VOICE CHAT $TAG" \
+            --notes "Signed Android APK for LAKA VOICE CHAT. Download the APK asset below and install it on Android."
