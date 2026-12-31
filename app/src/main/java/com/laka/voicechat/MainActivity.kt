@@ -699,6 +699,7 @@ class MainActivity : Activity() {
                 setStroke(dp(1), 0xFF49306C.toInt())
             }
         }
+        lateinit var messageInput: EditText
         fun addDockItem(label: String, description: String, action: () -> Unit) {
             dock.addView(TextView(this).apply {
                 text = label
@@ -728,7 +729,7 @@ class MainActivity : Activity() {
                     messageInput.requestFocus()
                 }.show()
         }
-        val messageInput = EditText(this).apply {
+        messageInput = EditText(this).apply {
             hint = "Message..."
             textSize = 12f
             setSingleLine(true)
