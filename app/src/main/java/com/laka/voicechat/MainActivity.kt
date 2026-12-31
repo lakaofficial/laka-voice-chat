@@ -1206,64 +1206,129 @@ class MainActivity : Activity() {
     private fun showGroupSettings(roomId: String, currentRoomName: String) {
         val db = FirebaseFirestore.getInstance()
         val user = auth.currentUser ?: return
-        db.collection("rooms").document(roomId).get()
-            .addOnSuccessListener { room ->
-                if (!room.exists()) {
-                    Toast.makeText(this, "Group not found.", Toast.LENGTH_SHORT).show()
-                    return@addOnSuccessListener
-                }
-                val ownerUid = room.getString("ownerUid")
-                    ?: room.getString("createdBy").orEmpty()
-                if (ownerUid != user.uid) {
-                    android.app.AlertDialog.Builder(this)
-                        .setTitle("Group Settings")
-                        .setMessage("Only the group owner can change group settings.")
-                        .setPositiveButton("OK", null)
-                        .show()
-                    return@addOnSuccessListener
-                }
-                val panel = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(20), dp(8), dp(20), 0)
-                }
-                val nameInput = EditText(this).apply {
-                    hint = "Group name"
-                    setText(room.getString("name") ?: currentRoomName)
-                    setSingleLine(true)
-                }
-                val descriptionInput = EditText(this).apply {
-                    hint = "Group description"
-                    setText(room.getString("description").orEmpty())
-                    minLines = 2
-                    maxLines = 4
-                }
-                panel.addView(nameInput)
-                panel.addView(descriptionInput)
+        val roomRef = db.collection("rooms").document(roomId)
+        roomRef.get().addOnSuccessListener { room ->
+            if (!room.exists()) {
+                Toast.makeText(this, "Group not found.", Toast.LENGTH_SHORT).show()
+                return@addOnSuccessListener
+            }
+            val ownerUid = room.getString("ownerUid").orEmpty()
+                .ifBlank { room.getString("createdBy").orEmpty() }
+            if (ownerUid != user.uid) {
                 android.app.AlertDialog.Builder(this)
                     .setTitle("Group Settings")
-                    .setView(panel)
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Save") { _, _ ->
-                        val newName = nameInput.text.toString().trim()
-                        val newDescription = descriptionInput.text.toString().trim()
-                        if (newName.isBlank()) {
-                            Toast.makeText(this, "Group name cannot be empty.", Toast.LENGTH_SHORT).show()
-                            return@setPositiveButton
-                        }
-                        db.collection("rooms").document(roomId).update(
-                            mapOf("name" to newName, "description" to newDescription)
-                        ).addOnSuccessListener {
-                            Toast.makeText(this, "Group settings saved.", Toast.LENGTH_SHORT).show()
-                            showRoomScreen(roomId, newName)
-                        }.addOnFailureListener { error ->
-                            Toast.makeText(this, "Could not save settings: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
-                        }
+                    .setMessage("Only the group owner can manage this group.")
+                    .setPositiveButton("OK", null).show()
+                return@addOnSuccessListener
+            }
+
+            val panel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(18), dp(6), dp(18), dp(4))
+            }
+            val nameInput = EditText(this).apply {
+                hint = "Group name"
+                setText(room.getString("name") ?: currentRoomName)
+                isSingleLine = true
+            }
+            val descriptionInput = EditText(this).apply {
+                hint = "Group description"
+                setText(room.getString("description").orEmpty())
+                minLines = 2
+                maxLines = 3
+            }
+            val photoInput = EditText(this).apply {
+                hint = "Group photo URL (https://...)"
+                setText(room.getString("photoURL").orEmpty())
+                isSingleLine = true
+            }
+            val wallpaperInput = EditText(this).apply {
+                hint = "Room wallpaper URL (https://...)"
+                setText(room.getString("wallpaperURL").orEmpty())
+                isSingleLine = true
+            }
+            val adminsInput = EditText(this).apply {
+                hint = "Admin UIDs, comma separated"
+                setText((room.get("adminUids") as? List<*>)?.filterIsInstance<String>()?.joinToString(", ").orEmpty())
+                minLines = 2
+                maxLines = 3
+            }
+            val privateCheck = CheckBox(this).apply {
+                text = "Private room (require PIN)"
+                setTextColor(-1)
+                isChecked = room.getBoolean("isPrivate") == true
+            }
+            val pinInput = EditText(this).apply {
+                hint = "Room PIN (4-8 digits)"
+                inputType = 2
+                setText(room.getString("roomPin").orEmpty())
+                isSingleLine = true
+            }
+            listOf(
+                "Group name" to nameInput,
+                "Description" to descriptionInput,
+                "Group photo URL" to photoInput,
+                "Wallpaper URL" to wallpaperInput,
+                "Admin UID list" to adminsInput,
+                "Private room" to privateCheck,
+                "Room PIN" to pinInput
+            ).forEach { (label, view) ->
+                panel.addView(TextView(this).apply {
+                    text = label
+                    textSize = 12f
+                    setTextColor(0xFFBFA8E8.toInt())
+                    setPadding(0, dp(8), 0, dp(2))
+                })
+                panel.addView(view, LinearLayout.LayoutParams(-1, -2))
+            }
+            val scroll = ScrollView(this).apply { addView(panel) }
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Group Settings")
+                .setView(scroll)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save") { _, _ ->
+                    val newName = nameInput.text.toString().trim()
+                    val photoUrl = photoInput.text.toString().trim()
+                    val wallpaperUrl = wallpaperInput.text.toString().trim()
+                    val pin = pinInput.text.toString().trim()
+                    if (newName.isBlank()) {
+                        Toast.makeText(this, "Group name cannot be empty.", Toast.LENGTH_SHORT).show()
+                        return@setPositiveButton
                     }
-                    .show()
-            }
-            .addOnFailureListener { error ->
-                Toast.makeText(this, "Could not open group settings: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
-            }
+                    if (photoUrl.isNotBlank() && !photoUrl.startsWith("https://")) {
+                        Toast.makeText(this, "Group photo must use an HTTPS URL.", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    if (wallpaperUrl.isNotBlank() && !wallpaperUrl.startsWith("https://")) {
+                        Toast.makeText(this, "Wallpaper must use an HTTPS URL.", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    if (privateCheck.isChecked && !pin.matches(Regex("\\d{4,8}"))) {
+                        Toast.makeText(this, "Private rooms need a 4-8 digit PIN.", Toast.LENGTH_LONG).show()
+                        return@setPositiveButton
+                    }
+                    val adminUids = adminsInput.text.toString().split(",")
+                        .map { it.trim() }.filter { it.isNotBlank() && it != ownerUid }.distinct()
+                    val updates = hashMapOf<String, Any>(
+                        "name" to newName,
+                        "description" to descriptionInput.text.toString().trim(),
+                        "photoURL" to photoUrl,
+                        "wallpaperURL" to wallpaperUrl,
+                        "adminUids" to adminUids,
+                        "isPrivate" to privateCheck.isChecked
+                    )
+                    if (privateCheck.isChecked) updates["roomPin"] = pin
+                    else updates["roomPin"] = ""
+                    roomRef.update(updates).addOnSuccessListener {
+                        Toast.makeText(this, "Group settings saved.", Toast.LENGTH_SHORT).show()
+                        showRoomScreen(roomId, newName)
+                    }.addOnFailureListener { error ->
+                        Toast.makeText(this, "Save failed: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+                }.show()
+        }.addOnFailureListener { error ->
+            Toast.makeText(this, "Could not open group settings: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun sendRoomMessage(roomId: String, rawText: String) {
