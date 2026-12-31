@@ -529,6 +529,9 @@ class MainActivity : Activity() {
                     ?: room.getString("photoUrl")?.takeIf { it.isNotBlank() }
                     ?: room.getString("imageUrl")?.takeIf { it.isNotBlank() }
                 if (!photoUrl.isNullOrBlank()) loadSeatPhoto(roomPhoto, roomPhotoFallback, photoUrl)
+                val wallpaperUrl = room.getString("wallpaperURL")?.takeIf { it.isNotBlank() }
+                    ?: room.getString("wallpaperUrl")?.takeIf { it.isNotBlank() }
+                if (!wallpaperUrl.isNullOrBlank()) loadRoomWallpaper(root, wallpaperUrl)
             }
 
         // Centered profile above the seats, as in the supplied reference.
@@ -944,6 +947,31 @@ class MainActivity : Activity() {
             }
     }
 
+
+    private fun loadRoomWallpaper(target: View, wallpaperUrl: String) {
+        if (!wallpaperUrl.startsWith("https://")) return
+        Thread {
+            val bitmap = try {
+                URL(wallpaperUrl).openConnection().apply {
+                    connectTimeout = 8000
+                    readTimeout = 8000
+                }.getInputStream().use { BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) {
+                null
+            }
+            runOnUiThread {
+                if (currentScreen == "ROOM" && bitmap != null) {
+                    val drawable = android.graphics.drawable.BitmapDrawable(resources, bitmap).apply {
+                        alpha = 105
+                    }
+                    target.background = android.graphics.drawable.LayerDrawable(arrayOf(
+                        android.graphics.drawable.ColorDrawable(0xFF0B071C.toInt()),
+                        drawable
+                    ))
+                }
+            }
+        }.start()
+    }
 
     private fun loadSeatPhoto(imageView: ImageView, placeholder: TextView, photoUrl: String) {
         if (imageView.tag == photoUrl && imageView.drawable != null) {
