@@ -505,6 +505,9 @@ class MainActivity : Activity() {
             maxLines = 1
             setTextColor(0xFFCCBDE8.toInt())
         })
+        roomTitles.isClickable = true
+        roomTitles.contentDescription = "Open Group Settings"
+        roomTitles.setOnClickListener { showGroupSettings(roomId, roomName) }
         header.addView(roomTitles, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(TextView(this).apply {
             text = "⋮"
@@ -1197,6 +1200,69 @@ class MainActivity : Activity() {
             }
             .addOnFailureListener { failure ->
                 Toast.makeText(this, "Could not load your profile: " + (failure.localizedMessage ?: "Unknown error"), Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun showGroupSettings(roomId: String, currentRoomName: String) {
+        val db = FirebaseFirestore.getInstance()
+        val user = auth.currentUser ?: return
+        db.collection("rooms").document(roomId).get()
+            .addOnSuccessListener { room ->
+                if (!room.exists()) {
+                    Toast.makeText(this, "Group not found.", Toast.LENGTH_SHORT).show()
+                    return@addOnSuccessListener
+                }
+                val ownerUid = room.getString("ownerUid")
+                    ?: room.getString("createdBy").orEmpty()
+                if (ownerUid != user.uid) {
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("Group Settings")
+                        .setMessage("Only the group owner can change group settings.")
+                        .setPositiveButton("OK", null)
+                        .show()
+                    return@addOnSuccessListener
+                }
+                val panel = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(20), dp(8), dp(20), 0)
+                }
+                val nameInput = EditText(this).apply {
+                    hint = "Group name"
+                    setText(room.getString("name") ?: currentRoomName)
+                    setSingleLine(true)
+                }
+                val descriptionInput = EditText(this).apply {
+                    hint = "Group description"
+                    setText(room.getString("description").orEmpty())
+                    minLines = 2
+                    maxLines = 4
+                }
+                panel.addView(nameInput)
+                panel.addView(descriptionInput)
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Group Settings")
+                    .setView(panel)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Save") { _, _ ->
+                        val newName = nameInput.text.toString().trim()
+                        val newDescription = descriptionInput.text.toString().trim()
+                        if (newName.isBlank()) {
+                            Toast.makeText(this, "Group name cannot be empty.", Toast.LENGTH_SHORT).show()
+                            return@setPositiveButton
+                        }
+                        db.collection("rooms").document(roomId).update(
+                            mapOf("name" to newName, "description" to newDescription)
+                        ).addOnSuccessListener {
+                            Toast.makeText(this, "Group settings saved.", Toast.LENGTH_SHORT).show()
+                            showRoomScreen(roomId, newName)
+                        }.addOnFailureListener { error ->
+                            Toast.makeText(this, "Could not save settings: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .show()
+            }
+            .addOnFailureListener { error ->
+                Toast.makeText(this, "Could not open group settings: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
             }
     }
 
