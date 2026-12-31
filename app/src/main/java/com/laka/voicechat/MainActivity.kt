@@ -1356,7 +1356,7 @@ class MainActivity : Activity() {
             line.addView(TextView(this).apply {
                 text = row.second
                 textSize = 16f
-                setTypeface(null, android.graphics.Typeface.MEDIUM)
+                setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(0xFF111111.toInt())
             }, LinearLayout.LayoutParams(0, -1, 1f).apply { gravity = Gravity.CENTER_VERTICAL })
             val rightText = when (row.third) {
@@ -1408,7 +1408,7 @@ class MainActivity : Activity() {
             line.addView(TextView(this).apply {
                 text = label
                 textSize = 16f
-                setTypeface(null, android.graphics.Typeface.MEDIUM)
+                setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(0xFF111111.toInt())
             }, LinearLayout.LayoutParams(0, -1, 1f).apply { gravity = Gravity.CENTER_VERTICAL })
             line.addView(TextView(this).apply { text = "›"; textSize = 25f; setTextColor(0xFF888888.toInt()) })
@@ -1447,7 +1447,7 @@ class MainActivity : Activity() {
                 setTextColor(if (label == "Me") -1 else 0xFFDCC8F4.toInt())
                 setPadding(dp(2), dp(7), dp(2), dp(7))
                 if (label == "Me") background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0x337FFFFFF)
+                    setColor(0x33FFFFFF.toInt())
                     cornerRadius = dp(28).toFloat()
                     setStroke(dp(1), 0x99FFFFFF.toInt())
                 }
