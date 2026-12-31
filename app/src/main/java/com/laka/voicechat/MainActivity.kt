@@ -571,61 +571,7 @@ class MainActivity : Activity() {
                 if (!wallpaperUrl.isNullOrBlank()) loadRoomWallpaper(root, wallpaperUrl)
             }
 
-        // Centered profile above the seats, as in the supplied reference.
-        val hostProfile = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(14), 0, dp(10))
-        }
-        val hostAvatar = TextView(this).apply {
-            text = auth.currentUser?.displayName?.firstOrNull()?.uppercase() ?: "L"
-            textSize = 28f
-            gravity = Gravity.CENTER
-            setTextColor(-1)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0xFF342253.toInt())
-                setStroke(dp(2), 0xFFB77AFF.toInt())
-            }
-        }
-        hostProfile.addView(hostAvatar, LinearLayout.LayoutParams(dp(78), dp(78)))
-        val hostName = TextView(this).apply {
-            text = auth.currentUser?.displayName ?: "LAKA User"
-            textSize = 16f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(-1)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(6), 0, 0)
-        }
-        hostProfile.addView(hostName)
-        root.addView(hostProfile, LinearLayout.LayoutParams(-1, -2))
-        val signedInUser = auth.currentUser
-        if (signedInUser != null) {
-            FirebaseFirestore.getInstance().collection("users").document(signedInUser.uid).get()
-                .addOnSuccessListener { profile ->
-                    if (currentScreen != "ROOM" || currentRoomId != roomId) return@addOnSuccessListener
-                    val displayName = profile.getString("name")?.takeIf { it.isNotBlank() }
-                        ?: signedInUser.displayName ?: "LAKA User"
-                    hostName.text = displayName
-                    hostAvatar.text = displayName.firstOrNull()?.uppercase() ?: "L"
-                    val avatarUrl = profile.getString("photoURL").orEmpty()
-                        .ifBlank { profile.getString("photoUrl").orEmpty() }
-                    if (avatarUrl.isNotBlank()) {
-                        val avatarImage = ImageView(this).apply {
-                            scaleType = ImageView.ScaleType.CENTER_CROP
-                            clipToOutline = true
-                            background = android.graphics.drawable.GradientDrawable().apply {
-                                shape = android.graphics.drawable.GradientDrawable.OVAL
-                                setColor(0xFF342253.toInt())
-                            }
-                        }
-                        hostProfile.removeView(hostAvatar)
-                        hostProfile.addView(avatarImage, 0, LinearLayout.LayoutParams(dp(78), dp(78)))
-                        loadSeatPhoto(avatarImage, hostAvatar, avatarUrl)
-                    }
-                }
-        }
-
+        // Seat grid now starts directly below the group header.
         val seatGrid = GridLayout(this).apply { columnCount = 4; rowCount = 3; useDefaultMargins = false }
         val avatarViews = mutableMapOf<Int, TextView>()
         val imageViews = mutableMapOf<Int, ImageView>()
@@ -758,7 +704,7 @@ class MainActivity : Activity() {
             }
             seatGrid.addView(seatColumn, cell)
         }
-        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24); bottomMargin = dp(12) })
+        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
         val seatHint = TextView(this).apply {
             text = "Tap an empty seat to sit. Tap your seat again to leave it."
             textSize = 12f
