@@ -24,7 +24,6 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.Timestamp
 import java.util.concurrent.TimeUnit
 import java.net.HttpURLConnection
-import java.net.URL
 import org.json.JSONObject
 import io.livekit.android.LiveKit
 import io.livekit.android.room.Room as LiveKitRoom
