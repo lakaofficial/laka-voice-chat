@@ -1164,7 +1164,380 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun showMeScreen() {
+        currentScreen = "SECTION"
+        roomsListener?.remove()
+        val current = auth.currentUser
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFFF3F2F7.toInt())
+        }
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(92))
+        }
+        val brand = TextView(this).apply {
+            text = "LãKã   ✦"
+            textSize = 29f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF17121D.toInt())
+            setPadding(0, dp(8), 0, dp(22))
+        }
+        content.addView(brand)
+
+        val profileCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFC900.toInt())
+                cornerRadius = dp(24).toFloat()
+            }
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val uidBadge = TextView(this).apply {
+            text = "UID: Loading…  ▣"
+            textSize = 13f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(-1)
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x22FFFFFF)
+                cornerRadius = dp(9).toFloat()
+                setStroke(dp(1), 0xFFFFFFFF.toInt())
+            }
+            setOnClickListener {
+                val uid = tag as? String ?: return@setOnClickListener
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Public UID", uid))
+                Toast.makeText(this@MainActivity, "Public UID copied.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        top.addView(uidBadge, LinearLayout.LayoutParams(0, -2, 1f))
+        val avatarWrap = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xFFE9DFF5.toInt())
+                setStroke(dp(2), -1)
+            }
+        }
+        val avatarFallback = TextView(this).apply {
+            text = current?.displayName?.firstOrNull()?.uppercase() ?: "U"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF3A235D.toInt())
+        }
+        val avatarImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            visibility = View.GONE
+            clipToOutline = true
+        }
+        avatarWrap.addView(avatarFallback, FrameLayout.LayoutParams(-1, -1))
+        avatarWrap.addView(avatarImage, FrameLayout.LayoutParams(-1, -1))
+        top.addView(avatarWrap, LinearLayout.LayoutParams(dp(72), dp(72)).apply { marginStart = dp(12) })
+        profileCard.addView(top)
+
+        val percent = TextView(this).apply {
+            text = "54%"
+            textSize = 38f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF080808.toInt())
+            setPadding(0, dp(8), 0, 0)
+        }
+        profileCard.addView(percent)
+        val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 54
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFF16120B.toInt())
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0x66805F00)
+        }
+        profileCard.addView(progress, LinearLayout.LayoutParams(-1, dp(5)))
+        profileCard.addView(TextView(this).apply {
+            text = "Complete your info to find better matches"
+            textSize = 13f
+            setTextColor(0xFF765B00.toInt())
+            setPadding(0, dp(6), 0, dp(14))
+        })
+        profileCard.addView(Button(this).apply {
+            text = "Edit"
+            textSize = 16f
+            setTextColor(-1)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF050505.toInt())
+                cornerRadius = dp(16).toFloat()
+            }
+            setOnClickListener { showMeEditDialog() }
+        }, LinearLayout.LayoutParams(-1, dp(48)))
+        content.addView(profileCard)
+
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(14), dp(8), dp(14))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(-1)
+                cornerRadius = dp(22).toFloat()
+            }
+        }
+        val statViews = mutableMapOf<String, TextView>()
+        listOf("Intimacy", "Fans", "Following").forEachIndexed { index, label ->
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+            }
+            val number = TextView(this).apply {
+                text = if (label == "Intimacy") "0" else "0"
+                textSize = 22f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(0xFF111111.toInt())
+            }
+            statViews[label] = number
+            col.addView(number)
+            col.addView(TextView(this).apply {
+                text = label
+                textSize = 13f
+                setTextColor(0xFF111111.toInt())
+            })
+            stats.addView(col, LinearLayout.LayoutParams(0, dp(62), 1f))
+            if (index < 2) {
+                stats.addView(View(this).apply { setBackgroundColor(0xFFECECEC.toInt()) },
+                    LinearLayout.LayoutParams(dp(1), dp(30)))
+            }
+            col.setOnClickListener { showSection(label) }
+        }
+        content.addView(stats, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14); bottomMargin = dp(14) })
+
+        val menuCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(-1)
+                cornerRadius = dp(22).toFloat()
+            }
+            clipToOutline = true
+        }
+        val rows = listOf(
+            Triple("♧", "Invite & Earn Coins", "Invite"),
+            Triple("▣", "Wallet", "Wallet"),
+            Triple("◇", "SVIP", "SVIP"),
+            Triple("☆", "Level", "Level"),
+            Triple("▤", "Store", "Store"),
+            Triple("▢", "My Items", "My Items"),
+            Triple("♡", "Couple", "Couple"),
+            Triple("♧", "Friends", "Friends"),
+            Triple("♜", "Family", "Family"),
+            Triple("♙", "Medal", "Medal")
+        )
+        rows.forEachIndexed { index, row ->
+            val line = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(18), 0, dp(14), 0)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    if (row.third == "Invite") {
+                        val share = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, "Join me on LAKA Voice Chat!")
+                        }
+                        startActivity(android.content.Intent.createChooser(share, "Invite friends"))
+                    } else showSection(row.third)
+                }
+            }
+            line.addView(TextView(this).apply {
+                text = row.first
+                textSize = 25f
+                setTextColor(0xFF111111.toInt())
+                gravity = Gravity.CENTER
+            }, LinearLayout.LayoutParams(dp(48), dp(58)))
+            line.addView(TextView(this).apply {
+                text = row.second
+                textSize = 16f
+                setTypeface(null, android.graphics.Typeface.MEDIUM)
+                setTextColor(0xFF111111.toInt())
+            }, LinearLayout.LayoutParams(0, -1, 1f).apply { gravity = Gravity.CENTER_VERTICAL })
+            val rightText = when (row.third) {
+                "Wallet" -> "🪙 0  💎 0"
+                "SVIP" -> "Get SVIP"
+                "Level" -> "LV.1"
+                else -> "›"
+            }
+            line.addView(TextView(this).apply {
+                text = rightText
+                textSize = 14f
+                setTextColor(0xFF858585.toInt())
+                gravity = Gravity.CENTER_VERTICAL
+            })
+            line.addView(TextView(this).apply {
+                text = "›"
+                textSize = 25f
+                setTextColor(0xFF888888.toInt())
+                setPadding(dp(8), 0, 0, 0)
+            })
+            menuCard.addView(line, LinearLayout.LayoutParams(-1, dp(60)))
+            if (index < rows.lastIndex) menuCard.addView(View(this).apply {
+                setBackgroundColor(0xFFEAEAEA.toInt())
+            }, LinearLayout.LayoutParams(-1, dp(1)))
+        }
+        content.addView(menuCard)
+
+        val settingsCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(-1)
+                cornerRadius = dp(22).toFloat()
+            }
+            clipToOutline = true
+        }
+        listOf("Settings", "Feedback").forEachIndexed { index, label ->
+            val line = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(18), 0, dp(18), 0)
+                isClickable = true
+                setOnClickListener { showSection(label) }
+            }
+            line.addView(TextView(this).apply {
+                text = if (label == "Settings") "⚙" else "▤"
+                textSize = 25f
+                setTextColor(0xFF111111.toInt())
+            }, LinearLayout.LayoutParams(dp(48), dp(58)).apply { gravity = Gravity.CENTER_VERTICAL })
+            line.addView(TextView(this).apply {
+                text = label
+                textSize = 16f
+                setTypeface(null, android.graphics.Typeface.MEDIUM)
+                setTextColor(0xFF111111.toInt())
+            }, LinearLayout.LayoutParams(0, -1, 1f).apply { gravity = Gravity.CENTER_VERTICAL })
+            line.addView(TextView(this).apply { text = "›"; textSize = 25f; setTextColor(0xFF888888.toInt()) })
+            settingsCard.addView(line, LinearLayout.LayoutParams(-1, dp(60)))
+            if (index == 0) settingsCard.addView(View(this).apply {
+                setBackgroundColor(0xFFEAEAEA.toInt())
+            }, LinearLayout.LayoutParams(-1, dp(1)))
+        }
+        content.addView(settingsCard, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        content.addView(TextView(this).apply {
+            text = "LAKA\nVoice Chat"
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFB8B8C0.toInt())
+            setPadding(0, dp(28), 0, dp(18))
+        })
+        scroll.addView(content)
+        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF6A0DBB.toInt())
+                cornerRadius = dp(36).toFloat()
+            }
+            elevation = dp(8).toFloat()
+        }
+        listOf("◉|Home", "▣|Discover", "✦|Event", "●|Messages", "●|Me").forEach { item ->
+            val label = item.substringAfter('|')
+            bottom.addView(TextView(this).apply {
+                text = item.substringBefore('|') + "\n" + label
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTextColor(if (label == "Me") -1 else 0xFFDCC8F4.toInt())
+                setPadding(dp(2), dp(7), dp(2), dp(7))
+                if (label == "Me") background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0x337FFFFFF)
+                    cornerRadius = dp(28).toFloat()
+                    setStroke(dp(1), 0x99FFFFFF.toInt())
+                }
+                setOnClickListener {
+                    when (label) {
+                        "Home" -> showHomeScreen()
+                        else -> showSection(label)
+                    }
+                }
+            }, LinearLayout.LayoutParams(0, dp(58), 1f))
+        }
+        page.addView(bottom, LinearLayout.LayoutParams(-1, -2).apply {
+            setMargins(dp(18), dp(4), dp(18), dp(12))
+        })
+        setContentView(page)
+
+        if (current != null) {
+            FirebaseFirestore.getInstance().collection("users").document(current.uid).get()
+                .addOnSuccessListener { profile ->
+                    val publicUid = profile.getString("publicUid").orEmpty().ifBlank { "Not assigned" }
+                    uidBadge.text = "UID: $publicUid  ▣"
+                    uidBadge.tag = publicUid
+                    val name = profile.getString("name")?.takeIf { it.isNotBlank() } ?: current.displayName ?: "LAKA User"
+                    avatarFallback.text = name.firstOrNull()?.uppercase() ?: "U"
+                    val photo = profile.getString("photoURL").orEmpty().ifBlank { profile.getString("photoUrl").orEmpty() }
+                    if (photo.isNotBlank()) loadSeatPhoto(avatarImage, avatarFallback, photo)
+                    statViews["Intimacy"]?.text = (profile.getLong("intimacy") ?: 0L).toString()
+                    statViews["Fans"]?.text = (profile.getLong("fans") ?: 0L).toString()
+                    statViews["Following"]?.text = (profile.getLong("following") ?: 0L).toString()
+                }
+                .addOnFailureListener {
+                    uidBadge.text = "UID: Could not load"
+                }
+        }
+    }
+
+    private fun showMeEditDialog() {
+        val current = auth.currentUser ?: return
+        val db = FirebaseFirestore.getInstance()
+        val nameInput = EditText(this).apply {
+            hint = "Your name"
+            setTextColor(0xFF111111.toInt())
+            setHintTextColor(0xFF777777.toInt())
+        }
+        val bioInput = EditText(this).apply {
+            hint = "About you"
+            setTextColor(0xFF111111.toInt())
+            setHintTextColor(0xFF777777.toInt())
+        }
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(8), dp(8), 0)
+            addView(nameInput)
+            addView(bioInput)
+        }
+        db.collection("users").document(current.uid).get().addOnSuccessListener { profile ->
+            nameInput.setText(profile.getString("name") ?: current.displayName.orEmpty())
+            bioInput.setText(profile.getString("bio").orEmpty())
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Edit Profile")
+                .setView(fields)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save") { _, _ ->
+                    val name = nameInput.text.toString().trim()
+                    val bio = bioInput.text.toString().trim()
+                    if (name.isBlank()) {
+                        Toast.makeText(this, "Name cannot be empty.", Toast.LENGTH_SHORT).show()
+                        return@setPositiveButton
+                    }
+                    db.collection("users").document(current.uid).set(
+                        mapOf("name" to name, "bio" to bio, "updatedAt" to FieldValue.serverTimestamp()),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    ).addOnSuccessListener {
+                        Toast.makeText(this, "Profile updated.", Toast.LENGTH_SHORT).show()
+                        showMeScreen()
+                    }.addOnFailureListener { error ->
+                        Toast.makeText(this, "Profile update failed: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+                }
+                .show()
+        }.addOnFailureListener {
+            Toast.makeText(this, "Could not load profile.", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun showSection(section: String) {
+        if (section == "Me") {
+            showMeScreen()
+            return
+        }
         currentScreen = "SECTION"
         roomsListener?.remove()
         val root = LinearLayout(this).apply {
