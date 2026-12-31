@@ -890,6 +890,7 @@ class MainActivity : Activity() {
                     val nameLabel = nameViews[number] ?: return@forEach
                     avatar.text = when {
                         locked -> ""
+                        occupantUid.isNotBlank() && photoUrl.isNotBlank() -> ""
                         occupantUid.isNotBlank() -> occupantName.firstOrNull()?.uppercase() ?: "U"
                         number == 1 -> "♛"
                         else -> "+"
