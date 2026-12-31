@@ -600,7 +600,7 @@ class MainActivity : Activity() {
                 private val lockPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     color = 0xFFE8D9FF.toInt()
                     style = android.graphics.Paint.Style.STROKE
-                    strokeWidth = dp(2.4).toFloat()
+                    strokeWidth = dp(2).toFloat()
                     strokeCap = android.graphics.Paint.Cap.ROUND
                     strokeJoin = android.graphics.Paint.Join.ROUND
                 }
@@ -619,7 +619,7 @@ class MainActivity : Activity() {
                     canvas.drawArc(shackle, 180f, 180f, false, lockPaint)
                     canvas.drawLine(shackle.left, height * 0.39f, shackle.left, bodyTop, lockPaint)
                     canvas.drawLine(shackle.right, height * 0.39f, shackle.right, bodyTop, lockPaint)
-                    canvas.drawCircle(cx, height * 0.64f, dp(1.5).toFloat(), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF38245A.toInt() })
+                    canvas.drawCircle(cx, height * 0.64f, dp(2).toFloat(), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF38245A.toInt() })
                 }
             }.apply { visibility = View.GONE; contentDescription = "Locked seat" }
             avatarFrame.addView(lockIcon, FrameLayout.LayoutParams(dp(24), dp(28), Gravity.CENTER))
