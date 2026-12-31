@@ -528,6 +528,61 @@ class MainActivity : Activity() {
                 if (!photoUrl.isNullOrBlank()) loadSeatPhoto(roomPhoto, roomPhotoFallback, photoUrl)
             }
 
+        // Centered profile above the seats, as in the supplied reference.
+        val hostProfile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(14), 0, dp(10))
+        }
+        val hostAvatar = TextView(this).apply {
+            text = auth.currentUser?.displayName?.firstOrNull()?.uppercase() ?: "L"
+            textSize = 28f
+            gravity = Gravity.CENTER
+            setTextColor(-1)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xFF342253.toInt())
+                setStroke(dp(2), 0xFFB77AFF.toInt())
+            }
+        }
+        hostProfile.addView(hostAvatar, LinearLayout.LayoutParams(dp(78), dp(78)))
+        val hostName = TextView(this).apply {
+            text = auth.currentUser?.displayName ?: "LAKA User"
+            textSize = 16f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(-1)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, 0)
+        }
+        hostProfile.addView(hostName)
+        root.addView(hostProfile, LinearLayout.LayoutParams(-1, -2))
+        val signedInUser = auth.currentUser
+        if (signedInUser != null) {
+            FirebaseFirestore.getInstance().collection("users").document(signedInUser.uid).get()
+                .addOnSuccessListener { profile ->
+                    if (currentScreen != "ROOM" || currentRoomId != roomId) return@addOnSuccessListener
+                    val displayName = profile.getString("name")?.takeIf { it.isNotBlank() }
+                        ?: signedInUser.displayName ?: "LAKA User"
+                    hostName.text = displayName
+                    hostAvatar.text = displayName.firstOrNull()?.uppercase() ?: "L"
+                    val avatarUrl = profile.getString("photoURL").orEmpty()
+                        .ifBlank { profile.getString("photoUrl").orEmpty() }
+                    if (avatarUrl.isNotBlank()) {
+                        val avatarImage = ImageView(this).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            clipToOutline = true
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                shape = android.graphics.drawable.GradientDrawable.OVAL
+                                setColor(0xFF342253.toInt())
+                            }
+                        }
+                        hostProfile.removeView(hostAvatar)
+                        hostProfile.addView(avatarImage, 0, LinearLayout.LayoutParams(dp(78), dp(78)))
+                        loadSeatPhoto(avatarImage, hostAvatar, avatarUrl)
+                    }
+                }
+        }
+
         val seatGrid = GridLayout(this).apply { columnCount = 4; rowCount = 3; useDefaultMargins = false }
         val avatarViews = mutableMapOf<Int, TextView>()
         val imageViews = mutableMapOf<Int, ImageView>()
@@ -688,41 +743,73 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
 
-        // The room dock is identical in every group room: Mic, Message, Emoji, Game, Gift.
+        // Reference-style bottom composer with inline message entry.
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(7), dp(8), dp(7))
+            setPadding(dp(7), dp(6), dp(7), dp(6))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF171027.toInt())
-                cornerRadius = dp(18).toFloat()
+                setColor(0xE8171027.toInt())
+                cornerRadius = dp(28).toFloat()
                 setStroke(dp(1), 0xFF49306C.toInt())
             }
         }
-        fun addDockItem(label: String, description: String, action: () -> Unit) {
+        fun addDockItem(label: String, description: String, weight: Float = 1f, action: () -> Unit) {
             dock.addView(TextView(this).apply {
                 text = label
                 contentDescription = description
-                textSize = 23f
+                textSize = 22f
                 gravity = Gravity.CENTER
                 setTextColor(-1)
-                setPadding(dp(2), dp(7), dp(2), dp(7))
+                setPadding(dp(1), dp(7), dp(1), dp(7))
                 setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0, dp(48), 1f))
+            }, LinearLayout.LayoutParams(0, dp(46), weight))
         }
         addDockItem("🎙", "Mic") {
             Toast.makeText(this, "Voice service is not connected yet.", Toast.LENGTH_LONG).show()
         }
-        addDockItem("☷", "Message") {
-            showRoomMessageDialog(roomId)
+        val messageInput = EditText(this).apply {
+            hint = "Enter message..."
+            textSize = 13f
+            singleLine = true
+            setTextColor(-1)
+            setHintTextColor(0xFFB9A9D5.toInt())
+            setPadding(dp(8), 0, dp(5), 0)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0x332F2147)
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0x665C477B)
+            }
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                    val typed = text.toString().trim()
+                    if (typed.isNotEmpty()) {
+                        sendRoomMessage(roomId, typed)
+                        text.clear()
+                    }
+                    true
+                } else false
+            }
         }
+        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(42), 2.4f).apply {
+            marginStart = dp(3); marginEnd = dp(3)
+        })
         addDockItem("☺", "Emoji") {
             val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
             android.app.AlertDialog.Builder(this)
                 .setTitle("Choose an Emoji")
                 .setItems(emojiChoices) { _, which ->
-                    showRoomMessageDialog(roomId, emojiChoices[which])
+                    messageInput.append(emojiChoices[which])
+                    messageInput.requestFocus()
                 }.show()
+        }
+        addDockItem("▣", "Send message") {
+            val typed = messageInput.text.toString().trim()
+            if (typed.isNotEmpty()) {
+                sendRoomMessage(roomId, typed)
+                messageInput.text.clear()
+            } else showRoomMessageDialog(roomId)
         }
         addDockItem("🎮", "Game") {
             Toast.makeText(this, "Game feature is not connected yet.", Toast.LENGTH_LONG).show()
@@ -1565,6 +1652,42 @@ class MainActivity : Activity() {
             setPadding(0, dp(24), 0, 0)
         }
         when {
+            section == "Settings" -> {
+                body.addView(TextView(this).apply {
+                    text = "Account & App Settings"
+                    textSize = 19f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(-1)
+                })
+                body.addView(TextView(this).apply {
+                    text = "Manage your LAKA account. Signing out returns you to the login screen."
+                    textSize = 14f
+                    setTextColor(0xFFD9C9F5.toInt())
+                    setPadding(0, dp(10), 0, dp(18))
+                })
+                body.addView(Button(this).apply {
+                    text = "Log Out"
+                    setTextColor(-1)
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(0xFFB83263.toInt())
+                        cornerRadius = dp(14).toFloat()
+                    }
+                    setOnClickListener {
+                        android.app.AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Log Out")
+                            .setMessage("Are you sure you want to log out of LAKA?")
+                            .setNegativeButton("Cancel", null)
+                            .setPositiveButton("Log Out") { _, _ ->
+                                stopSeatHeartbeat()
+                                currentRoomId?.let { clearMyRoomSeats(it) }
+                                auth.signOut()
+                                GoogleSignIn.getClient(this@MainActivity, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()
+                                showLoginScreen()
+                            }
+                            .show()
+                    }
+                }, LinearLayout.LayoutParams(-1, dp(50)))
+            }
             section == "Me" -> {
                 val current = auth.currentUser
                 body.addView(TextView(this).apply { text = "My Profile"; textSize = 20f; setTextColor(-1) })
