@@ -23,6 +23,16 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.Timestamp
 import java.util.concurrent.TimeUnit
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
+import io.livekit.android.LiveKit
+import io.livekit.android.room.Room as LiveKitRoom
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : Activity() {
     private lateinit var auth: FirebaseAuth
@@ -33,6 +43,11 @@ class MainActivity : Activity() {
     private val yellow = 0xFFFFD400.toInt()
     private val dark = 0xFF151515.toInt()
     private val googleRequest = 701
+    private val liveKitPermissionRequest = 811
+    private val liveKitTokenServer = "https://laka-voice.mdmaniksarkar999.workers.dev"
+    private val liveKitScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var liveKitRoom: LiveKitRoom? = null
+    private var liveKitMicEnabled = false
     private var roomsListener: ListenerRegistration? = null
     private var seatListener: ListenerRegistration? = null
     private var roomMessagesListener: ListenerRegistration? = null
@@ -137,6 +152,7 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun showHomeScreen() {
+        if (currentScreen == "ROOM") disconnectLiveKitRoom()
         stopSeatHeartbeat()
         if (currentScreen == "ROOM") currentRoomId?.let { clearMyRoomSeats(it) }
         currentRoomId = null
@@ -319,7 +335,7 @@ class MainActivity : Activity() {
                             if (savedPin.isNullOrBlank() || entered != savedPin) {
                                 Toast.makeText(this, "Incorrect room PIN.", Toast.LENGTH_LONG).show()
                                 showHomeScreen()
-                            } else prepareRoomEntry(roomId, roomName)
+                            } else prepareRoomEntry(roomId, roomName, entered)
                         }.show()
                 } else prepareRoomEntry(roomId, roomName)
             }
@@ -329,10 +345,10 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun prepareRoomEntry(roomId: String, roomName: String) {
+    private fun prepareRoomEntry(roomId: String, roomName: String, pin: String = "") {
         // Enter the selected room without making entry depend on optional seat-cleanup reads.
         // Seat cleanup is best-effort and must never block opening a room.
-        showRoomScreen(roomId, roomName)
+        showRoomScreen(roomId, roomName, pin)
         clearAllMyRoomSeats { }
     }
 
@@ -444,7 +460,7 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun showRoomScreen(roomId: String, roomName: String) {
+    private fun showRoomScreen(roomId: String, roomName: String, pin: String = "") {
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         currentScreen = "ROOM"
         currentRoomId = roomId
@@ -794,7 +810,7 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(0, dp(46), weight))
         }
         addDockItem("🎙", "Mic") {
-            Toast.makeText(this, "Voice service is not connected yet.", Toast.LENGTH_LONG).show()
+            toggleLiveKitMic()
         }
         val messageInput = EditText(this).apply {
             hint = "Enter message..."
@@ -855,6 +871,7 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
         setContentView(root)
+        connectLiveKitRoom(roomId, roomName, pin)
 
         val messagesRef = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
             .collection("messages")
@@ -2073,6 +2090,103 @@ class MainActivity : Activity() {
         }
         root.addView(bottom)
         setContentView(root)
+    }
+
+    private fun connectLiveKitRoom(roomId: String, roomName: String, pin: String) {
+        val user = auth.currentUser ?: run {
+            Toast.makeText(this, "Please sign in before joining voice.", Toast.LENGTH_LONG).show()
+            return
+        }
+        disconnectLiveKitRoom()
+        Toast.makeText(this, "Connecting to voice room...", Toast.LENGTH_SHORT).show()
+        user.getIdToken(false).addOnSuccessListener { tokenResult ->
+            val firebaseIdToken = tokenResult.token
+            if (firebaseIdToken.isNullOrBlank()) {
+                Toast.makeText(this, "Could not verify your account for voice.", Toast.LENGTH_LONG).show()
+                return@addOnSuccessListener
+            }
+            liveKitScope.launch {
+                try {
+                    val response = withContext(Dispatchers.IO) {
+                        val connection = (URL("$liveKitTokenServer/token").openConnection() as HttpURLConnection).apply {
+                            requestMethod = "POST"
+                            connectTimeout = 15000
+                            readTimeout = 15000
+                            doOutput = true
+                            setRequestProperty("Content-Type", "application/json")
+                            setRequestProperty("Authorization", "Bearer $firebaseIdToken")
+                        }
+                        try {
+                            val body = JSONObject().put("roomName", roomName).put("roomId", roomId).put("pin", pin).toString()
+                            connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                            val code = connection.responseCode
+                            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                            val json = JSONObject(text.ifBlank { "{}" })
+                            if (code !in 200..299) throw IllegalStateException(json.optString("error").ifBlank { "Voice token request failed (HTTP $code)." })
+                            json
+                        } finally { connection.disconnect() }
+                    }
+                    val serverUrl = response.optString("serverUrl").ifBlank { response.optString("url") }.ifBlank { response.optString("livekitUrl") }
+                    val accessToken = response.optString("token")
+                    if (serverUrl.isBlank() || accessToken.isBlank()) throw IllegalStateException("Voice server response is missing the LiveKit URL or token.")
+                    if (currentScreen != "ROOM" || currentRoomId != roomId) return@launch
+                    val room = LiveKit.create(applicationContext)
+                    liveKitRoom = room
+                    room.connect(serverUrl, accessToken)
+                    if (currentScreen != "ROOM" || currentRoomId != roomId) {
+                        room.disconnect(); room.release()
+                        if (liveKitRoom === room) liveKitRoom = null
+                        return@launch
+                    }
+                    Toast.makeText(this@MainActivity, "Voice connected. Take a seat, then turn on your mic.", Toast.LENGTH_LONG).show()
+                } catch (error: Exception) {
+                    liveKitRoom?.disconnect(); liveKitRoom?.release(); liveKitRoom = null; liveKitMicEnabled = false
+                    if (currentScreen == "ROOM" && currentRoomId == roomId) Toast.makeText(this@MainActivity, "Voice connection failed: ${error.localizedMessage ?: "Check internet and voice server."}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.addOnFailureListener { error -> Toast.makeText(this, "Account verification failed: ${error.localizedMessage}", Toast.LENGTH_LONG).show() }
+    }
+
+    private fun toggleLiveKitMic() {
+        val user = auth.currentUser ?: return
+        val roomId = currentRoomId ?: return
+        val room = liveKitRoom ?: run { Toast.makeText(this, "Voice room is still connecting. Please wait.", Toast.LENGTH_SHORT).show(); return }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), liveKitPermissionRequest); return
+        }
+        FirebaseFirestore.getInstance().collection("rooms").document(roomId).collection("seats")
+            .whereEqualTo("occupiedBy", user.uid).limit(1).get()
+            .addOnSuccessListener { seats ->
+                if (seats.isEmpty) { Toast.makeText(this, "Please take a seat before turning on your microphone.", Toast.LENGTH_LONG).show(); return@addOnSuccessListener }
+                liveKitScope.launch {
+                    try {
+                        val enable = !liveKitMicEnabled
+                        val changed = room.localParticipant.setMicrophoneEnabled(enable)
+                        if (changed) { liveKitMicEnabled = enable; Toast.makeText(this@MainActivity, if (enable) "Microphone ON" else "Microphone OFF", Toast.LENGTH_SHORT).show() }
+                        else Toast.makeText(this@MainActivity, "Could not change microphone state.", Toast.LENGTH_LONG).show()
+                    } catch (error: Exception) { Toast.makeText(this@MainActivity, "Microphone error: ${error.localizedMessage}", Toast.LENGTH_LONG).show() }
+                }
+            }.addOnFailureListener { error -> Toast.makeText(this, "Could not verify your seat: ${error.localizedMessage}", Toast.LENGTH_LONG).show() }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == liveKitPermissionRequest) {
+            if (grantResults.isNotEmpty() && grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) toggleLiveKitMic()
+            else Toast.makeText(this, "Microphone permission is required to speak in the room.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun disconnectLiveKitRoom() {
+        val room = liveKitRoom; liveKitRoom = null; liveKitMicEnabled = false
+        if (room != null) { room.disconnect(); room.release() }
+    }
+
+    override fun onDestroy() {
+        disconnectLiveKitRoom()
+        liveKitScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        super.onDestroy()
     }
 
     override fun onPause() {
