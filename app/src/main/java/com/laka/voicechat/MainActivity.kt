@@ -855,7 +855,7 @@ class MainActivity : Activity() {
             } else showRoomMessageDialog(roomId)
         }
         addDockItem("🎮", "Game") {
-            Toast.makeText(this, "Game feature is not connected yet.", Toast.LENGTH_LONG).show()
+            startActivity(android.content.Intent(this, RoomGameActivity::class.java).putExtra("roomId", roomId))
         }
         addDockItem("🎁", "Gift") {
             val gifts = arrayOf("Rose", "Heart", "Star", "Diamond")
