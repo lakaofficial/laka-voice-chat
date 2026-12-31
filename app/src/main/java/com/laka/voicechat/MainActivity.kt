@@ -1004,7 +1004,7 @@ class MainActivity : Activity() {
         dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog?.show()
         dialog?.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog?.window?.setLayout(dp(238), -2)
+        dialog?.window?.setLayout(dp(218), -2)
     }
 
     private fun setRoomSeatLock(roomId: String, seatNumber: Int, shouldLock: Boolean) {
