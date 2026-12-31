@@ -491,14 +491,36 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        roomTitles.addView(TextView(this).apply {
+        val roomNameRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        roomNameRow.addView(TextView(this).apply {
             text = roomName
             textSize = 17f
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(yellow)
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        val memberJoinButton = TextView(this).apply {
+            text = "♙+"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setTextColor(-1)
+            contentDescription = "Join group as a member"
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF58318A.toInt())
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), 0xFFB77AFF.toInt())
+            }
+            setPadding(dp(10), dp(5), dp(10), dp(5))
+            setOnClickListener { joinOrLeaveRoomMembership(roomId, this) }
+        }
+        roomNameRow.addView(memberJoinButton, LinearLayout.LayoutParams(dp(48), dp(34)).apply {
+            marginStart = dp(6)
         })
+        roomTitles.addView(roomNameRow)
         roomTitles.addView(TextView(this).apply {
             text = "ID: $roomId"
             textSize = 10f
@@ -947,6 +969,64 @@ class MainActivity : Activity() {
             }
     }
 
+
+    private fun joinOrLeaveRoomMembership(roomId: String, button: TextView) {
+        val user = auth.currentUser ?: run {
+            Toast.makeText(this, "Please sign in first.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val db = FirebaseFirestore.getInstance()
+        val roomRef = db.collection("rooms").document(roomId)
+        val userRef = db.collection("users").document(user.uid)
+        userRef.get().addOnSuccessListener { profile ->
+            val displayName = profile.getString("name")?.takeIf { it.isNotBlank() }
+                ?: user.displayName ?: "LAKA User"
+            val photoUrl = profile.getString("photoURL").orEmpty()
+                .ifBlank { profile.getString("photoUrl").orEmpty() }
+                .ifBlank { user.photoUrl?.toString().orEmpty() }
+            db.runTransaction { transaction ->
+                val room = transaction.get(roomRef)
+                if (!room.exists() || room.getBoolean("isOpen") == false) {
+                    throw IllegalStateException("This group is not available.")
+                }
+                val members = (room.get("memberUids") as? List<*>)?.filterIsInstance<String>()?.toMutableList()
+                    ?: mutableListOf()
+                val alreadyMember = members.contains(user.uid)
+                if (alreadyMember) {
+                    members.remove(user.uid)
+                    transaction.update(roomRef, mapOf(
+                        "memberUids" to members,
+                        "memberCount" to members.size
+                    ))
+                    false
+                } else {
+                    members.add(user.uid)
+                    transaction.update(roomRef, mapOf(
+                        "memberUids" to members,
+                        "memberCount" to members.size,
+                        "memberProfiles.${user.uid}" to mapOf(
+                            "name" to displayName,
+                            "photoURL" to photoUrl,
+                            "joinedAt" to FieldValue.serverTimestamp()
+                        )
+                    ))
+                    true
+                }
+            }.addOnSuccessListener { joined ->
+                button.text = if (joined) "✓" else "♙+"
+                button.contentDescription = if (joined) "Leave group membership" else "Join group as a member"
+                Toast.makeText(this, if (joined) "You joined this group." else "You left this group.", Toast.LENGTH_SHORT).show()
+            }.addOnFailureListener { error ->
+                Toast.makeText(this, error.localizedMessage ?: "Could not update membership.", Toast.LENGTH_LONG).show()
+            }
+        }.addOnFailureListener {
+            Toast.makeText(this, "Could not load your profile.", Toast.LENGTH_SHORT).show()
+        }
+        roomRef.get().addOnSuccessListener { room ->
+            val members = (room.get("memberUids") as? List<*>)?.filterIsInstance<String>().orEmpty()
+            button.text = if (members.contains(user.uid)) "✓" else "♙+"
+        }
+    }
 
     private fun loadRoomWallpaper(target: View, wallpaperUrl: String) {
         if (!wallpaperUrl.startsWith("https://")) return
