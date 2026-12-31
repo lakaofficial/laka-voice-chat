@@ -32,6 +32,7 @@ class RoomGameActivity : Activity() {
     private var carromCoins = mutableListOf<Map<String, Any>>()
     private var carromScores = mutableMapOf<String, Long>()
     private var striker = mapOf<String, Any>("x" to 0.5, "y" to 0.82)
+    private var joinRequested = false
     private val colors = listOf(0xFFE84B63.toInt(), 0xFF36B878.toInt(), 0xFFFFC247.toInt(), 0xFF4D8DFF.toInt())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -136,11 +137,23 @@ class RoomGameActivity : Activity() {
     }
 
     private fun joinGame() {
-        gameRef().update(
-            "players", FieldValue.arrayUnion(uid),
-            "updatedAt", FieldValue.serverTimestamp()
-        ).addOnSuccessListener { renderGame() }
-            .addOnFailureListener { toast("Could not join. Start a new game.") }
+        if (joinRequested) return
+        joinRequested = true
+        db.runTransaction { transaction ->
+            val snap = transaction.get(gameRef())
+            val currentPlayers = (snap.get("players") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            if (uid in currentPlayers) return@runTransaction true
+            if (currentPlayers.size >= 4) throw IllegalStateException("This game already has 4 players.")
+            transaction.update(gameRef(), mapOf(
+                "players" to FieldValue.arrayUnion(uid),
+                "updatedAt" to FieldValue.serverTimestamp()
+            ))
+            true
+        }.addOnSuccessListener { renderGame() }
+            .addOnFailureListener {
+                joinRequested = false
+                toast(it.localizedMessage ?: "Could not join this game.")
+            }
     }
 
     private fun listen() {
@@ -149,6 +162,7 @@ class RoomGameActivity : Activity() {
             if (error != null || snap == null || !snap.exists()) return@addSnapshotListener
             gameType = snap.getString("type").orEmpty()
             players = (snap.get("players") as? List<*>)?.filterIsInstance<String>() ?: emptyList()
+            if (uid !in players && !joinRequested) joinGame()
             turnUid = snap.getString("turnUid").orEmpty()
             dice = (snap.getLong("dice") ?: 0L).toInt()
             ludoPositions = (snap.get("ludoPositions") as? Map<*, *>)?.entries
