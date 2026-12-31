@@ -460,29 +460,80 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(TextView(this).apply {
+        val roomPhotoFrame = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xFF38245A.toInt())
+                setStroke(dp(1), 0xFF9A69D5.toInt())
+            }
+            clipChildren = true
+            clipToPadding = true
+        }
+        val roomPhotoFallback = TextView(this).apply {
+            text = "♫"
+            textSize = 23f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFE9D9FF.toInt())
+        }
+        val roomPhoto = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            clipToOutline = true
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xFF38245A.toInt())
+            }
+            visibility = View.GONE
+        }
+        roomPhotoFrame.addView(roomPhotoFallback, FrameLayout.LayoutParams(-1, -1))
+        roomPhotoFrame.addView(roomPhoto, FrameLayout.LayoutParams(-1, -1))
+        header.addView(roomPhotoFrame, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(10) })
+        val roomTitles = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        roomTitles.addView(TextView(this).apply {
             text = roomName
-            textSize = 22f
+            textSize = 17f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(yellow)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(Button(this).apply {
-            text = "Leave"
-            setOnClickListener { showHomeScreen() }
         })
-        root.addView(header)
-        root.addView(TextView(this).apply {
-            text = "Room ID: $roomId"
-            textSize = 12f
+        roomTitles.addView(TextView(this).apply {
+            text = "ID: $roomId"
+            textSize = 10f
+            maxLines = 1
             setTextColor(0xFFCCBDE8.toInt())
-            setPadding(0, dp(10), 0, dp(22))
         })
+        header.addView(roomTitles, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(TextView(this).apply {
+            text = "⋮"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(-1)
+            setPadding(dp(12), dp(2), dp(4), dp(2))
+            contentDescription = "Room menu"
+            setOnClickListener {
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setItems(arrayOf("Leave")) { _, _ -> showHomeScreen() }
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(dp(44), dp(48)))
+        root.addView(header)
+        FirebaseFirestore.getInstance().collection("rooms").document(roomId).get()
+            .addOnSuccessListener { room ->
+                val photoUrl = room.getString("photoURL")?.takeIf { it.isNotBlank() }
+                    ?: room.getString("photoUrl")?.takeIf { it.isNotBlank() }
+                    ?: room.getString("imageUrl")?.takeIf { it.isNotBlank() }
+                if (!photoUrl.isNullOrBlank()) loadSeatPhoto(roomPhoto, roomPhotoFallback, photoUrl)
+            }
 
         val seatGrid = GridLayout(this).apply { columnCount = 4; rowCount = 3; useDefaultMargins = false }
         val avatarViews = mutableMapOf<Int, TextView>()
         val imageViews = mutableMapOf<Int, ImageView>()
         val uidViews = mutableMapOf<Int, TextView>()
         val nameViews = mutableMapOf<Int, TextView>()
+        val lockViews = mutableMapOf<Int, View>()
         (1..12).forEach { number ->
             val seatColumn = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -545,6 +596,34 @@ class MainActivity : Activity() {
             avatarFrame.addView(profileImage, FrameLayout.LayoutParams(-1, -1))
             avatar.background = null
             avatarFrame.addView(avatar, FrameLayout.LayoutParams(-1, -1))
+            val lockIcon = object : View(this) {
+                private val lockPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFFE8D9FF.toInt()
+                    style = android.graphics.Paint.Style.STROKE
+                    strokeWidth = dp(2.4).toFloat()
+                    strokeCap = android.graphics.Paint.Cap.ROUND
+                    strokeJoin = android.graphics.Paint.Join.ROUND
+                }
+                private val bodyPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFFE8D9FF.toInt()
+                    style = android.graphics.Paint.Style.FILL
+                }
+                override fun onDraw(canvas: android.graphics.Canvas) {
+                    super.onDraw(canvas)
+                    val cx = width / 2f
+                    val top = height * 0.18f
+                    val bodyTop = height * 0.48f
+                    val body = android.graphics.RectF(width * 0.22f, bodyTop, width * 0.78f, height * 0.86f)
+                    canvas.drawRoundRect(body, dp(3).toFloat(), dp(3).toFloat(), bodyPaint)
+                    val shackle = android.graphics.RectF(cx - width * 0.19f, top, cx + width * 0.19f, height * 0.62f)
+                    canvas.drawArc(shackle, 180f, 180f, false, lockPaint)
+                    canvas.drawLine(shackle.left, height * 0.39f, shackle.left, bodyTop, lockPaint)
+                    canvas.drawLine(shackle.right, height * 0.39f, shackle.right, bodyTop, lockPaint)
+                    canvas.drawCircle(cx, height * 0.64f, dp(1.5).toFloat(), android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF38245A.toInt() })
+                }
+            }.apply { visibility = View.GONE; contentDescription = "Locked seat" }
+            avatarFrame.addView(lockIcon, FrameLayout.LayoutParams(dp(24), dp(28), Gravity.CENTER))
+            lockViews[number] = lockIcon
             seatColumn.addView(avatarFrame, LinearLayout.LayoutParams(dp(52), dp(52)))
             val uidLabel = TextView(this).apply {
                 text = number.toString()
@@ -609,11 +688,11 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
 
-        // This dock exists only on the room screen. It moves above the keyboard while typing.
+        // The room dock is identical in every room: Mic, Message, Emoji, Inbox, Gift Box.
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(8), dp(5), dp(8))
+            setPadding(dp(4), dp(7), dp(4), dp(7))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF171027.toInt())
                 cornerRadius = dp(18).toFloat()
@@ -627,23 +706,38 @@ class MainActivity : Activity() {
                 textSize = 21f
                 gravity = Gravity.CENTER
                 setTextColor(-1)
-                setPadding(dp(2), dp(8), dp(2), dp(8))
+                setPadding(dp(1), dp(8), dp(1), dp(8))
                 setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(dp(42), dp(56)))
+            }, LinearLayout.LayoutParams(dp(38), dp(48)))
         }
         addDockItem("🎙", "Microphone") {
             Toast.makeText(this, "Voice service is not connected yet.", Toast.LENGTH_LONG).show()
         }
+        addDockItem("☷", "Message") {
+            messageInput.requestFocus()
+            val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+            imm.showSoftInput(messageInput, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
+        addDockItem("☺", "Emoji") {
+            val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Choose an Emoji")
+                .setItems(emojiChoices) { _, which ->
+                    val startPos = messageInput.selectionStart.coerceAtLeast(0)
+                    messageInput.text.insert(startPos, emojiChoices[which])
+                    messageInput.requestFocus()
+                }.show()
+        }
         val messageInput = EditText(this).apply {
-            hint = "Write a message..."
-            textSize = 13f
+            hint = "Message..."
+            textSize = 12f
             setSingleLine(true)
             setTextColor(-1)
             setHintTextColor(0xFFB9A9D5.toInt())
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(dp(8), 0, dp(8), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF2A203D.toInt())
-                cornerRadius = dp(18).toFloat()
+                cornerRadius = dp(16).toFloat()
                 setStroke(dp(1), 0xFF604780.toInt())
             }
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
@@ -655,42 +749,13 @@ class MainActivity : Activity() {
                 } else false
             }
         }
-        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
-            marginStart = dp(5)
-            marginEnd = dp(4)
+        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+            marginStart = dp(2)
+            marginEnd = dp(2)
         })
-        val sendButton = TextView(this).apply {
-            text = "Send"
-            contentDescription = "Send Message"
-            textSize = 13f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-            setTextColor(-1)
-            setPadding(dp(10), 0, dp(10), 0)
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF7136A8.toInt())
-                cornerRadius = dp(14).toFloat()
-            }
-            setOnClickListener {
-                val message = messageInput.text.toString().trim()
-                if (message.isNotEmpty()) {
-                    sendRoomMessage(roomId, message)
-                    messageInput.text.clear()
-                }
-            }
-        }
-        dock.addView(sendButton, LinearLayout.LayoutParams(dp(58), dp(46)).apply {
-            marginEnd = dp(3)
-        })
-        addDockItem("☺", "Emoji Box") {
-            val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Choose an Emoji")
-                .setItems(emojiChoices) { _, which ->
-                    val startPos = messageInput.selectionStart.coerceAtLeast(0)
-                    messageInput.text.insert(startPos, emojiChoices[which])
-                    messageInput.requestFocus()
-                }.show()
+        addDockItem("▤", "Inbox") {
+            chatScroll.fullScroll(View.FOCUS_DOWN)
+            Toast.makeText(this, "Inbox", Toast.LENGTH_SHORT).show()
         }
         addDockItem("🎁", "Gift Box") {
             val gifts = arrayOf("Rose", "Heart", "Star", "Diamond")
@@ -698,19 +763,6 @@ class MainActivity : Activity() {
                 .setTitle("Gift Box")
                 .setItems(gifts) { _, which ->
                     Toast.makeText(this, gifts[which] + " gift feature is not connected yet.", Toast.LENGTH_LONG).show()
-                }.show()
-        }
-        addDockItem("⋯", "More Menu") {
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Room Menu")
-                .setItems(arrayOf("Room Info", "Leave Room")) { _, which ->
-                    if (which == 0) {
-                        android.app.AlertDialog.Builder(this)
-                            .setTitle(roomName)
-                            .setMessage("Room ID: " + roomId)
-                            .setPositiveButton("Close", null)
-                            .show()
-                    } else showHomeScreen()
                 }.show()
         }
         root.addView(dock, LinearLayout.LayoutParams(-1, -2).apply {
@@ -790,11 +842,12 @@ class MainActivity : Activity() {
                     val uidLabel = uidViews[number] ?: return@forEach
                     val nameLabel = nameViews[number] ?: return@forEach
                     avatar.text = when {
-                        locked -> "×"
+                        locked -> ""
                         occupantUid.isNotBlank() -> occupantName.firstOrNull()?.uppercase() ?: "U"
                         number == 1 -> "♛"
                         else -> "+"
                     }
+                    lockViews[number]?.visibility = if (locked) View.VISIBLE else View.GONE
                     if (!locked && occupantUid.isNotBlank() && photoUrl.isNotBlank()) {
                         loadSeatPhoto(profileImage, avatar, photoUrl)
                     } else {
