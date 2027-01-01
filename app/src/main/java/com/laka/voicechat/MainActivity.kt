@@ -704,7 +704,7 @@ class MainActivity : Activity() {
             }
             seatGrid.addView(seatColumn, cell)
         }
-        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
+        root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(0); bottomMargin = dp(12) })
         val seatHint = TextView(this).apply {
             text = "Tap an empty seat to sit. Tap your seat again to leave it."
             textSize = 12f
