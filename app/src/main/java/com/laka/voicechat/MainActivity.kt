@@ -474,6 +474,7 @@ class MainActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            translationY = -dp(30).toFloat()
         }
         val roomPhotoFrame = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
