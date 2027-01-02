@@ -302,12 +302,56 @@ class MainActivity : Activity() {
                         val card = LinearLayout(this).apply {
                             orientation = LinearLayout.VERTICAL
                             gravity = Gravity.CENTER
-                            setPadding(dp(10), dp(12), dp(10), dp(10))
-                            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF21163D.toInt()); cornerRadius = dp(14).toFloat(); setStroke(dp(1), 0xFF7136A8.toInt()) }
+                            setPadding(dp(8), dp(12), dp(8), dp(12))
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                setColor(0xFF21163D.toInt())
+                                cornerRadius = dp(16).toFloat()
+                                setStroke(dp(1), 0xFF7136A8.toInt())
+                            }
+                            isClickable = true
+                            isFocusable = true
                         }
-                        card.addView(TextView(this).apply { text = "🎙  $roomName"; textSize = 14f; gravity = Gravity.CENTER; setTextColor(-1); maxLines = 2 }, LinearLayout.LayoutParams(-1, dp(48)))
-                        card.addView(Button(this).apply { text = "Join"; setOnClickListener { openVoiceRoom(document.id, roomName) } }, LinearLayout.LayoutParams(-1, dp(42)))
-                        val cell = GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0; setMargins(dp(4), dp(4), dp(4), dp(6)) }
+                        val photoFrame = android.widget.FrameLayout(this).apply {
+                            layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)).apply { bottomMargin = dp(9) }
+                        }
+                        val photo = ImageView(this).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                shape = android.graphics.drawable.GradientDrawable.OVAL
+                                setColor(0xFF38216C.toInt())
+                                setStroke(dp(2), 0xFF9A62D0.toInt())
+                            }
+                            clipToOutline = true
+                        }
+                        val placeholder = TextView(this).apply {
+                            text = roomName.take(1).uppercase()
+                            textSize = 27f
+                            gravity = Gravity.CENTER
+                            setTextColor(-1)
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                shape = android.graphics.drawable.GradientDrawable.OVAL
+                                setColor(0xFF38216C.toInt())
+                                setStroke(dp(2), 0xFF9A62D0.toInt())
+                            }
+                        }
+                        photoFrame.addView(photo, android.widget.FrameLayout.LayoutParams(-1, -1))
+                        photoFrame.addView(placeholder, android.widget.FrameLayout.LayoutParams(-1, -1))
+                        card.addView(photoFrame)
+                        val roomPhotoUrl = document.getString("photoURL").orEmpty()
+                        if (roomPhotoUrl.isNotBlank()) loadSeatPhoto(photo, placeholder, roomPhotoUrl)
+                        card.addView(TextView(this).apply {
+                            text = roomName
+                            textSize = 14f
+                            gravity = Gravity.CENTER
+                            setTextColor(-1)
+                            maxLines = 2
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                        }, LinearLayout.LayoutParams(-1, dp(40)))
+                        card.setOnClickListener { openVoiceRoom(document.id, roomName) }
+                        val cell = GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED, 1f), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply {
+                            width = 0
+                            setMargins(dp(4), dp(4), dp(4), dp(6))
+                        }
                         rooms.addView(card, cell)
                     }
                 }
