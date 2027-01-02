@@ -730,14 +730,14 @@ class MainActivity : Activity() {
             bottomMargin = dp(4)
         })
 
-        // Reference-style bottom composer with inline message entry.
+        // Compact bottom control dock styled after the supplied voice-room reference.
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(7), dp(6), dp(7), dp(6))
+            setPadding(dp(5), dp(5), dp(5), dp(5))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xE8171027.toInt())
-                cornerRadius = dp(28).toFloat()
+                cornerRadius = dp(30).toFloat()
                 setStroke(dp(1), 0xFF49306C.toInt())
             }
         }
@@ -745,12 +745,12 @@ class MainActivity : Activity() {
             dock.addView(TextView(this).apply {
                 text = label
                 contentDescription = description
-                textSize = 22f
+                textSize = 21f
                 gravity = Gravity.CENTER
                 setTextColor(-1)
-                setPadding(dp(1), dp(7), dp(1), dp(7))
+                setPadding(0, dp(6), 0, dp(6))
                 setOnClickListener { action() }
-            }, LinearLayout.LayoutParams(0, dp(46), weight))
+            }, LinearLayout.LayoutParams(0, dp(44), weight))
         }
         addDockItem("🎙", "Mic") {
             toggleLiveKitMic()
@@ -761,10 +761,10 @@ class MainActivity : Activity() {
             isSingleLine = true
             setTextColor(-1)
             setHintTextColor(0xFFB9A9D5.toInt())
-            setPadding(dp(8), 0, dp(5), 0)
+            setPadding(dp(9), 0, dp(5), 0)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0x332F2147)
-                cornerRadius = dp(18).toFloat()
+                cornerRadius = dp(22).toFloat()
                 setStroke(dp(1), 0x665C477B)
             }
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
@@ -779,8 +779,8 @@ class MainActivity : Activity() {
                 } else false
             }
         }
-        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(42), 2.4f).apply {
-            marginStart = dp(3); marginEnd = dp(3)
+        dock.addView(messageInput, LinearLayout.LayoutParams(0, dp(40), 2.15f).apply {
+            marginStart = dp(2); marginEnd = dp(2)
         })
         addDockItem("☺", "Emoji") {
             val emojiChoices = arrayOf("😀", "😂", "😍", "🥰", "😎", "😭", "👏", "❤️", "🔥", "🎉", "👍", "😘")
@@ -791,14 +791,17 @@ class MainActivity : Activity() {
                     messageInput.requestFocus()
                 }.show()
         }
-        addDockItem("▣", "Send message") {
+        addDockItem("★", "Send message") {
             val typed = messageInput.text.toString().trim()
             if (typed.isNotEmpty()) {
                 sendRoomMessage(roomId, typed)
                 messageInput.text.clear()
             } else showRoomMessageDialog(roomId)
         }
-        addDockItem("🎮", "Game") {
+        addDockItem("●", "Room chat") {
+            showRoomMessageDialog(roomId)
+        }
+        addDockItem("▦", "Games") {
             startActivity(android.content.Intent(this, RoomGameActivity::class.java).putExtra("roomId", roomId))
         }
         addDockItem("🎁", "Gift") {
@@ -870,7 +873,7 @@ class MainActivity : Activity() {
         seatListener = FirebaseFirestore.getInstance().collection("rooms").document(roomId)
             .collection("seats").addSnapshotListener { snapshot, error ->
                 if (error != null) {
-                    seatHint.text = "Could not load seats. Check Firestore permissions."
+                    Toast.makeText(this, "Could not load seats. Check Firestore permissions.", Toast.LENGTH_LONG).show()
                     return@addSnapshotListener
                 }
                 snapshot?.documents.orEmpty().forEach { doc ->
