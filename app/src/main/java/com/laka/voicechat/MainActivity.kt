@@ -312,12 +312,12 @@ class MainActivity : Activity() {
                             isFocusable = true
                         }
                         val photoFrame = android.widget.FrameLayout(this).apply {
-                            layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)).apply { bottomMargin = dp(9) }
+                            layoutParams = LinearLayout.LayoutParams(dp(110), dp(110)).apply { bottomMargin = dp(9) }
                         }
                         val photo = ImageView(this).apply {
                             scaleType = ImageView.ScaleType.CENTER_CROP
                             background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = dp(12).toFloat()
+                                cornerRadius = 0f
                                 setColor(0xFF38216C.toInt())
                                 setStroke(dp(2), 0xFF9A62D0.toInt())
                             }
@@ -325,11 +325,11 @@ class MainActivity : Activity() {
                         }
                         val placeholder = TextView(this).apply {
                             text = roomName.take(1).uppercase()
-                            textSize = 27f
+                            textSize = 34f
                             gravity = Gravity.CENTER
                             setTextColor(-1)
                             background = android.graphics.drawable.GradientDrawable().apply {
-                                cornerRadius = dp(12).toFloat()
+                                cornerRadius = 0f
                                 setColor(0xFF38216C.toInt())
                                 setStroke(dp(2), 0xFF9A62D0.toInt())
                             }
