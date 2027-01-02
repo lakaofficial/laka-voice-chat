@@ -468,7 +468,7 @@ class MainActivity : Activity() {
         roomMessagesListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(20), dp(16), dp(16))
+            setPadding(dp(16), dp(30), dp(16), dp(16))
             setBackgroundColor(0xFF0B071C.toInt())
         }
         val header = LinearLayout(this).apply {
