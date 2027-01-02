@@ -712,15 +712,6 @@ class MainActivity : Activity() {
             seatGrid.addView(seatColumn, cell)
         }
         root.addView(seatGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(0); bottomMargin = dp(12) })
-        val seatHint = TextView(this).apply {
-            text = "Tap an empty seat to sit. Tap your seat again to leave it."
-            textSize = 12f
-            setTextColor(0xFFCCBDE8.toInt())
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(8))
-        }
-        root.addView(seatHint)
-
         val chatScroll = ScrollView(this).apply {
             isFillViewport = false
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -1281,7 +1272,7 @@ class MainActivity : Activity() {
                     }
                     null
                 }.addOnSuccessListener {
-                    Toast.makeText(this, "Seat updated.", Toast.LENGTH_SHORT).show()
+                    // Seat state updates silently; no success popup.
                 }.addOnFailureListener { failure ->
                     Toast.makeText(this, failure.localizedMessage ?: "Could not update seat.", Toast.LENGTH_LONG).show()
                 }
