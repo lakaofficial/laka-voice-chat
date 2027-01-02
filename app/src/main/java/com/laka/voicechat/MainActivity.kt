@@ -394,10 +394,15 @@ class MainActivity : Activity() {
     }
 
     private fun prepareRoomEntry(roomId: String, roomName: String, pin: String = "") {
-        // Enter the selected room without making entry depend on optional seat-cleanup reads.
-        // Seat cleanup is best-effort and must never block opening a room.
-        showRoomScreen(roomId, roomName, pin)
-        clearAllMyRoomSeats { }
+        // A user may occupy only one seat across every voice-room board.
+        // Release previous board seats before connecting to the selected board.
+        // Cleanup is best-effort: Firestore errors must not block room entry.
+        disconnectLiveKitRoom()
+        stopSeatHeartbeat()
+        clearAllMyRoomSeats {
+            if (auth.currentUser == null) return@clearAllMyRoomSeats
+            showRoomScreen(roomId, roomName, pin)
+        }
     }
 
     private fun clearAllMyRoomSeats(onComplete: () -> Unit) {
