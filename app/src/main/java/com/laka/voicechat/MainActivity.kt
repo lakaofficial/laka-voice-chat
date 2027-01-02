@@ -1067,14 +1067,15 @@ class MainActivity : Activity() {
 
     private fun loadSeatPhoto(imageView: ImageView, placeholder: TextView, photoUrl: String) {
         if (imageView.tag == photoUrl && imageView.drawable != null) {
-            placeholder.text = ""
             imageView.visibility = View.VISIBLE
+            placeholder.visibility = View.GONE
             return
         }
         val fallbackText = placeholder.text.toString()
         imageView.tag = photoUrl
         imageView.setImageDrawable(null)
         imageView.visibility = View.GONE
+        placeholder.visibility = View.VISIBLE
         Thread {
             val bitmap = try {
                 if (photoUrl.startsWith("data:image/")) {
@@ -1095,10 +1096,11 @@ class MainActivity : Activity() {
                     if (bitmap != null) {
                         imageView.setImageBitmap(bitmap)
                         imageView.visibility = View.VISIBLE
-                        placeholder.text = ""
+                        placeholder.visibility = View.GONE
                     } else {
                         imageView.visibility = View.GONE
                         placeholder.text = fallbackText
+                        placeholder.visibility = View.VISIBLE
                     }
                 }
             }
