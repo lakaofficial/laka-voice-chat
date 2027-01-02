@@ -468,13 +468,12 @@ class MainActivity : Activity() {
         roomMessagesListener?.remove()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(90), dp(16), dp(16))
+            setPadding(dp(16), dp(60), dp(16), dp(16))
             setBackgroundColor(0xFF0B071C.toInt())
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            translationY = -dp(30).toFloat()
         }
         val roomPhotoFrame = FrameLayout(this).apply {
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -561,6 +560,8 @@ class MainActivity : Activity() {
             }
         }, LinearLayout.LayoutParams(dp(44), dp(48)))
         root.addView(header)
+        // Keep the seat grid in its previous position while moving only the header up.
+        root.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(30)) })
         FirebaseFirestore.getInstance().collection("rooms").document(roomId).get()
             .addOnSuccessListener { room ->
                 val photoUrl = room.getString("photoURL")?.takeIf { it.isNotBlank() }
