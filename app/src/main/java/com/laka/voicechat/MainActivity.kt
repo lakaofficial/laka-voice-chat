@@ -5,6 +5,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+import android.util.Base64
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -1030,10 +1033,16 @@ class MainActivity : Activity() {
         imageView.visibility = View.GONE
         Thread {
             val bitmap = try {
-                URL(photoUrl).openConnection().apply {
-                    connectTimeout = 8000
-                    readTimeout = 8000
-                }.getInputStream().use { BitmapFactory.decodeStream(it) }
+                if (photoUrl.startsWith("data:image/")) {
+                    val encoded = photoUrl.substringAfter(",")
+                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                } else {
+                    URL(photoUrl).openConnection().apply {
+                        connectTimeout = 8000
+                        readTimeout = 8000
+                    }.getInputStream().use { BitmapFactory.decodeStream(it) }
+                }
             } catch (_: Exception) {
                 null
             }
@@ -1797,9 +1806,10 @@ class MainActivity : Activity() {
         db.collection("users").document(current.uid).get().addOnSuccessListener { profile ->
             nameInput.setText(profile.getString("name") ?: current.displayName.orEmpty())
             bioInput.setText(profile.getString("bio").orEmpty())
-            android.app.AlertDialog.Builder(this)
+            val dialog = android.app.AlertDialog.Builder(this)
                 .setTitle("Edit Profile")
                 .setView(fields)
+                .setNeutralButton("Choose Profile Photo", null)
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Save") { _, _ ->
                     val name = nameInput.text.toString().trim()
@@ -1818,7 +1828,17 @@ class MainActivity : Activity() {
                         Toast.makeText(this, "Profile update failed: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
                     }
                 }
-                .show()
+                .create()
+            dialog.setOnShowListener {
+                dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    dialog.dismiss()
+                    val pick = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply {
+                        type = "image/*"
+                    }
+                    startActivityForResult(android.content.Intent.createChooser(pick, "Select profile photo"), 702)
+                }
+            }
+            dialog.show()
         }.addOnFailureListener {
             Toast.makeText(this, "Could not load profile.", Toast.LENGTH_LONG).show()
         }
@@ -2178,6 +2198,10 @@ class MainActivity : Activity() {
     @Deprecated("Google sign-in result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 702) {
+            if (resultCode == RESULT_OK && data?.data != null) saveProfilePhoto(data.data!!)
+            return
+        }
         if (requestCode != googleRequest) return
         try {
             val account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
@@ -2197,6 +2221,49 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             status.text = "Google sign-in failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
         }
+    }
+
+    private fun saveProfilePhoto(uri: android.net.Uri) {
+        val current = auth.currentUser ?: return
+        Toast.makeText(this, "Preparing profile photo...", Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val source = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    ?: throw IllegalStateException("Could not read selected image.")
+                var width = source.width
+                var height = source.height
+                val scale = minOf(1f, 640f / maxOf(width, height).toFloat())
+                width = (width * scale).toInt().coerceAtLeast(1)
+                height = (height * scale).toInt().coerceAtLeast(1)
+                val resized = Bitmap.createScaledBitmap(source, width, height, true)
+                if (resized !== source) source.recycle()
+                val output = ByteArrayOutputStream()
+                var quality = 82
+                do {
+                    output.reset()
+                    resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                    quality -= 8
+                } while (output.size() > 480_000 && quality >= 42)
+                resized.recycle()
+                if (output.size() > 480_000) throw IllegalStateException("Photo is too large. Choose a smaller image.")
+                val photoData = "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                runOnUiThread {
+                    FirebaseFirestore.getInstance().collection("users").document(current.uid).set(
+                        mapOf("photoURL" to photoData, "updatedAt" to FieldValue.serverTimestamp()),
+                        com.google.firebase.firestore.SetOptions.merge()
+                    ).addOnSuccessListener {
+                        Toast.makeText(this, "Profile photo saved.", Toast.LENGTH_LONG).show()
+                        showMeScreen()
+                    }.addOnFailureListener { error ->
+                        Toast.makeText(this, "Photo save failed: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, "Photo error: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
     }
 
     private fun sendOtp() {
