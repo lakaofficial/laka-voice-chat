@@ -317,7 +317,7 @@ class MainActivity : Activity() {
                         val photo = ImageView(this).apply {
                             scaleType = ImageView.ScaleType.CENTER_CROP
                             background = android.graphics.drawable.GradientDrawable().apply {
-                                shape = android.graphics.drawable.GradientDrawable.OVAL
+                                cornerRadius = dp(12).toFloat()
                                 setColor(0xFF38216C.toInt())
                                 setStroke(dp(2), 0xFF9A62D0.toInt())
                             }
@@ -329,7 +329,7 @@ class MainActivity : Activity() {
                             gravity = Gravity.CENTER
                             setTextColor(-1)
                             background = android.graphics.drawable.GradientDrawable().apply {
-                                shape = android.graphics.drawable.GradientDrawable.OVAL
+                                cornerRadius = dp(12).toFloat()
                                 setColor(0xFF38216C.toInt())
                                 setStroke(dp(2), 0xFF9A62D0.toInt())
                             }
