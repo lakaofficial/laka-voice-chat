@@ -798,10 +798,10 @@ class MainActivity : Activity() {
                 messageInput.text.clear()
             } else showRoomMessageDialog(roomId)
         }
-        addDockItem("●", "Room chat") {
+        addDockItem("💬", "Room chat") {
             showRoomMessageDialog(roomId)
         }
-        addDockItem("▦", "Games") {
+        addDockItem("⊞", "Games") {
             startActivity(android.content.Intent(this, RoomGameActivity::class.java).putExtra("roomId", roomId))
         }
         addDockItem("🎁", "Gift") {
