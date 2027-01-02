@@ -55,6 +55,8 @@ class MainActivity : Activity() {
     private var roomMessagesListener: ListenerRegistration? = null
     private var currentScreen: String = "LOGIN"
     private var currentRoomId: String? = null
+    private var pendingGroupImageRoomId: String? = null
+    private var pendingGroupImageField: String? = null
     private val seatHeartbeatHandler = Handler(Looper.getMainLooper())
     private val seatHeartbeatIntervalMs = 30_000L
     private val staleSeatTimeoutMs = 120_000L
@@ -997,13 +999,17 @@ class MainActivity : Activity() {
     }
 
     private fun loadRoomWallpaper(target: View, wallpaperUrl: String) {
-        if (!wallpaperUrl.startsWith("https://")) return
         Thread {
             val bitmap = try {
-                URL(wallpaperUrl).openConnection().apply {
-                    connectTimeout = 8000
-                    readTimeout = 8000
-                }.getInputStream().use { BitmapFactory.decodeStream(it) }
+                if (wallpaperUrl.startsWith("data:image/")) {
+                    val bytes = Base64.decode(wallpaperUrl.substringAfter(","), Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                } else if (wallpaperUrl.startsWith("https://")) {
+                    URL(wallpaperUrl).openConnection().apply {
+                        connectTimeout = 8000
+                        readTimeout = 8000
+                    }.getInputStream().use { BitmapFactory.decodeStream(it) }
+                } else null
             } catch (_: Exception) {
                 null
             }
@@ -1320,14 +1326,34 @@ class MainActivity : Activity() {
                 maxLines = 3
             }
             val photoInput = EditText(this).apply {
-                hint = "Group photo URL (https://...)"
+                hint = "Group photo URL (optional)"
                 setText(room.getString("photoURL").orEmpty())
                 isSingleLine = true
             }
             val wallpaperInput = EditText(this).apply {
-                hint = "Room wallpaper URL (https://...)"
+                hint = "Room wallpaper URL (optional)"
                 setText(room.getString("wallpaperURL").orEmpty())
                 isSingleLine = true
+            }
+            var selectedPhotoData: String? = null
+            var selectedWallpaperData: String? = null
+            val choosePhotoButton = Button(this).apply {
+                text = "Choose Group Photo from Gallery"
+                setOnClickListener {
+                    pendingGroupImageRoomId = roomId
+                    pendingGroupImageField = "photoURL"
+                    val pick = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+                    startActivityForResult(android.content.Intent.createChooser(pick, "Select group photo"), 703)
+                }
+            }
+            val chooseWallpaperButton = Button(this).apply {
+                text = "Choose Room Wallpaper from Gallery"
+                setOnClickListener {
+                    pendingGroupImageRoomId = roomId
+                    pendingGroupImageField = "wallpaperURL"
+                    val pick = android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+                    startActivityForResult(android.content.Intent.createChooser(pick, "Select room wallpaper"), 704)
+                }
             }
             val adminsInput = EditText(this).apply {
                 hint = "Admin UIDs, comma separated"
@@ -1349,8 +1375,10 @@ class MainActivity : Activity() {
             listOf(
                 "Group name" to nameInput,
                 "Description" to descriptionInput,
-                "Group photo URL" to photoInput,
-                "Wallpaper URL" to wallpaperInput,
+                "Group photo" to photoInput,
+                "Group photo picker" to choosePhotoButton,
+                "Room wallpaper" to wallpaperInput,
+                "Wallpaper picker" to chooseWallpaperButton,
                 "Admin UID list" to adminsInput,
                 "Private room" to privateCheck,
                 "Room PIN" to pinInput
@@ -1377,12 +1405,12 @@ class MainActivity : Activity() {
                         Toast.makeText(this, "Group name cannot be empty.", Toast.LENGTH_SHORT).show()
                         return@setPositiveButton
                     }
-                    if (photoUrl.isNotBlank() && !photoUrl.startsWith("https://")) {
-                        Toast.makeText(this, "Group photo must use an HTTPS URL.", Toast.LENGTH_LONG).show()
+                    if (photoUrl.isNotBlank() && !photoUrl.startsWith("https://") && !photoUrl.startsWith("data:image/")) {
+                        Toast.makeText(this, "Choose a photo from Gallery or enter an HTTPS URL.", Toast.LENGTH_LONG).show()
                         return@setPositiveButton
                     }
-                    if (wallpaperUrl.isNotBlank() && !wallpaperUrl.startsWith("https://")) {
-                        Toast.makeText(this, "Wallpaper must use an HTTPS URL.", Toast.LENGTH_LONG).show()
+                    if (wallpaperUrl.isNotBlank() && !wallpaperUrl.startsWith("https://") && !wallpaperUrl.startsWith("data:image/")) {
+                        Toast.makeText(this, "Choose a wallpaper from Gallery or enter an HTTPS URL.", Toast.LENGTH_LONG).show()
                         return@setPositiveButton
                     }
                     if (privateCheck.isChecked && !pin.matches(Regex("\\d{4,8}"))) {
@@ -2202,6 +2230,10 @@ class MainActivity : Activity() {
             if (resultCode == RESULT_OK && data?.data != null) saveProfilePhoto(data.data!!)
             return
         }
+        if (requestCode == 703 || requestCode == 704) {
+            if (resultCode == RESULT_OK && data?.data != null) saveGroupImage(data.data!!, if (requestCode == 703) "photoURL" else "wallpaperURL")
+            return
+        }
         if (requestCode != googleRequest) return
         try {
             val account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
@@ -2221,6 +2253,62 @@ class MainActivity : Activity() {
         } catch (e: Exception) {
             status.text = "Google sign-in failed: ${e.localizedMessage ?: e.javaClass.simpleName}"
         }
+    }
+
+    private fun saveGroupImage(uri: android.net.Uri, field: String) {
+        val roomId = pendingGroupImageRoomId ?: currentRoomId
+        val current = auth.currentUser
+        if (roomId.isNullOrBlank() || current == null) return
+        FirebaseFirestore.getInstance().collection("rooms").document(roomId).get()
+            .addOnSuccessListener { room ->
+                val ownerUid = room.getString("ownerUid").orEmpty().ifBlank { room.getString("createdBy").orEmpty() }
+                if (ownerUid != current.uid) {
+                    Toast.makeText(this, "Only the group owner can change group images.", Toast.LENGTH_LONG).show()
+                    return@addOnSuccessListener
+                }
+                Thread {
+                    try {
+                        val source = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                            ?: throw IllegalStateException("Could not read selected image.")
+                        val scale = minOf(1f, 640f / maxOf(source.width, source.height).toFloat())
+                        val resized = Bitmap.createScaledBitmap(
+                            source,
+                            (source.width * scale).toInt().coerceAtLeast(1),
+                            (source.height * scale).toInt().coerceAtLeast(1),
+                            true
+                        )
+                        if (resized !== source) source.recycle()
+                        val output = ByteArrayOutputStream()
+                        var quality = 78
+                        do {
+                            output.reset()
+                            resized.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                            quality -= 8
+                        } while (output.size() > 220_000 && quality >= 38)
+                        resized.recycle()
+                        if (output.size() > 220_000) throw IllegalStateException("Image is too large. Choose another image.")
+                        val imageData = "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                        runOnUiThread {
+                            FirebaseFirestore.getInstance().collection("rooms").document(roomId)
+                                .update(field, imageData, "updatedAt", FieldValue.serverTimestamp())
+                                .addOnSuccessListener {
+                                    Toast.makeText(this, if (field == "photoURL") "Group photo saved." else "Room wallpaper saved.", Toast.LENGTH_LONG).show()
+                                    showRoomScreen(roomId, room.getString("name") ?: "LAKA")
+                                }
+                                .addOnFailureListener { error ->
+                                    Toast.makeText(this, "Image save failed: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                                }
+                        }
+                    } catch (error: Exception) {
+                        runOnUiThread {
+                            Toast.makeText(this, "Image error: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }.start()
+            }
+            .addOnFailureListener { error ->
+                Toast.makeText(this, "Could not verify group owner: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+            }
     }
 
     private fun saveProfilePhoto(uri: android.net.Uri) {
